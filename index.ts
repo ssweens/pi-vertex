@@ -52,6 +52,7 @@ function toPiModel(config: VertexModelConfig): ProviderModelConfig {
     name: config.name,
     api: "vertex-unified",
     reasoning: config.reasoning,
+    thinkingLevelMap: config.thinkingLevelMap,
     input: config.input,
     cost: config.cost,
     contextWindow: config.contextWindow,

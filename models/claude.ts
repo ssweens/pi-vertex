@@ -14,7 +14,7 @@ export const CLAUDE_MODELS: VertexModelConfig[] = [
   // Claude 5.5 series
   // Note: Claude 5 / 5.5 / Fable models on Vertex require provider data sharing
   // to be enabled on the publisher model config, otherwise requests fail with HTTP 403.
-  // Fable 5.1 also requires the Advanced AI Safety Addendum in Model Garden.
+  // Fable 5.1 and 5.2 also require the Advanced AI Safety Addendum in Model Garden.
   {
     id: "claude-opus-5-5",
     name: "Claude Opus 5.5",
@@ -62,6 +62,33 @@ export const CLAUDE_MODELS: VertexModelConfig[] = [
       output: 11.00,
       cacheRead: 0.22,
       cacheWrite: 2.75,
+    },
+    region: "global",
+  },
+  // GA 2026-10-07. Prices are the <=100K-input tier: at >=100K input tokens
+  // every token bills at 5x ($0.50/$2.50 global), which this table does not model.
+  {
+    id: "claude-haiku-5-5",
+    name: "Claude Haiku 5.5",
+    apiId: "claude-haiku-5-5",
+    publisher: "anthropic",
+    endpointType: "maas",
+    contextWindow: 1000000,
+    maxTokens: 128000,
+    input: ["text", "image"],
+    reasoning: true,
+    tools: true,
+    cost: {
+      input: 0.10,
+      output: 0.50,
+      cacheRead: 0.01,
+      cacheWrite: 0.125,
+    },
+    costRegional: {
+      input: 0.11,
+      output: 0.55,
+      cacheRead: 0.011,
+      cacheWrite: 0.1375,
     },
     region: "global",
   },
@@ -119,6 +146,32 @@ export const CLAUDE_MODELS: VertexModelConfig[] = [
   },
 
   // Claude Fable (Mythos-class)
+  // Fable 5.2: GA 2026-11-09. Fast mode (`speed: "fast"`, 2x price) is not used here.
+  {
+    id: "claude-fable-5-2",
+    name: "Claude Fable 5.2",
+    apiId: "claude-fable-5-2",
+    publisher: "anthropic",
+    endpointType: "maas",
+    contextWindow: 1000000,
+    maxTokens: 128000,
+    input: ["text", "image"],
+    reasoning: true,
+    tools: true,
+    cost: {
+      input: 8.00,
+      output: 40.00,
+      cacheRead: 0.20,
+      cacheWrite: 10.00,
+    },
+    costRegional: {
+      input: 8.80,
+      output: 44.00,
+      cacheRead: 0.22,
+      cacheWrite: 11.00,
+    },
+    region: "global",
+  },
   {
     id: "claude-fable-5-1",
     name: "Claude Fable 5.1",
@@ -414,24 +467,5 @@ export const CLAUDE_MODELS: VertexModelConfig[] = [
     region: "global",
   },
 
-  // Claude 3.5 series
-  {
-    id: "claude-3-5-sonnet-v2",
-    name: "Claude 3.5 Sonnet v2",
-    apiId: "claude-3-5-sonnet-v2@20241022",
-    publisher: "anthropic",
-    endpointType: "maas",
-    contextWindow: 200000,
-    maxTokens: 8192,
-    input: ["text", "image"],
-    reasoning: false,
-    tools: true,
-    cost: {
-      input: 3.00,
-      output: 15.00,
-      cacheRead: 0.30,
-      cacheWrite: 3.75,
-    },
-    region: "global",
-  },
+  // Claude 3.5 Sonnet v2 was shut down on Vertex on 2026-02-19.
 ];

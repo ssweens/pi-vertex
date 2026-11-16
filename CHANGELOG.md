@@ -2,6 +2,37 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.3.0] - 2026-11-15
+
+### Added
+- **Gemini 4 Hydrogen** (`gemini-4-hydrogen`): GA on 2026-11-12. Google calls it a short-term release and retires it with 45 days' notice. It has a 1M token limit that covers input and output together, and 65,536 max output per response. Pricing is $1.50/$7.50 per 1M tokens, with $0.075 per 1M cached input tokens. Thinking levels are `low`, `medium`, `high` (the default), and `xhigh`. Hydrogen is the only Gemini model that accepts `xhigh`.
+- **Gemini 4 Carbon** (`gemini-4-carbon`): GA on 2026-11-10. This Frontier Model is available only to verified enterprise customers. It has a 1M context and 65,536 max output. Thinking levels are `low`, `medium` (the default), and `high`. It shares Argon's introductory pricing: $2.00/$10.00, with $0.10 cached, through 2026-11-30, then $4.00/$20.00.
+- **Claude Fable 5.2** (`claude-fable-5-2`): GA on 2026-11-09. 1M context, 128K max output. $8.00/$40.00 global; regional endpoints cost 10% more. It needs the Advanced AI Safety Addendum, like Fable 5.1. Fast mode (`speed: "fast"`, billed at 2x) is not used.
+- **Claude Haiku 5.5** (`claude-haiku-5-5`): GA on 2026-10-07. 1M context, 128K max output. $0.10/$0.50 global below 100K input tokens. At 100K input tokens or more, every token in the request bills at 5x; cost tracking uses the lower tier.
+- **Grok 4.7** (`grok-4.7`): GA on 2026-09-30. 524K context, global endpoint. $2.00/$6.00 per 1M tokens, $0.50 cached, the same as Grok 4.6.
+- **DeepSeek V4.1 Flash** (`deepseek-v4.1-flash`): 1M context, text and image input, tools, global endpoint only. $0.30/$1.20 per 1M tokens, $0.03 cached. This is now the only DeepSeek model on Vertex.
+- **Meta Muse** (`muse-wonder-1.0`, `muse-spark-1.3`, `muse-ember-1.0`): Preview, global endpoint only. 1,048,576-token context shared by input and output. Text and image input, tools, and reasoning. Wonder costs $4.00/$20.00, Spark $1.25/$4.25, and Ember $0.10/$0.50; Ember costs 3x above 200K input tokens.
+- **A Responses API path for MaaS models.** Muse models run only on Meta's stateless OpenAI-compatible Responses API (`publishers/meta/v1/responses`), not on Chat Completions. Models marked `maasApi: "responses"` now stream through pi-ai's OpenAI Responses client with `store: false`. Reasoning is replayed as encrypted content, so multi-turn tool use keeps its reasoning state. The keepalive filter and first-byte timeout cover these URLs too.
+- **Per-model thinking levels.** Model definitions can carry a `thinkingLevelMap`, which pi-vertex passes to Pi, so the thinking selector shows only the levels each API accepts:
+  - Gemini 4 hides `minimal`, because the API answers it with HTTP 400.
+  - Gemini 4 Hydrogen adds `xhigh`.
+  - Muse offers `minimal` through `xhigh`, and Muse Ember also offers `max`.
+  - DeepSeek V4.1 Flash offers `minimal` through `high`, plus `max`.
+
+### Changed
+- Gemini thinking: `xhigh` is sent as the `XHIGH` thinking level only to models that declare it (Hydrogen). Other Gemini models still cap `xhigh` and `max` at `HIGH`. Every Gemini 4 model now floors `minimal` to `low`; before, only Argon did.
+- DeepSeek V4.1 Flash on Vertex thinks only when `reasoning_effort` is present, so pi-vertex now sends the selected effort. At thinking level `off` it sends nothing, and the model answers without thinking.
+- GLM 5.2 cached input price corrected from $0.26 to $0.14 per 1M tokens, the current list price.
+
+### Removed
+- Open models that Google shut down on Vertex on 2026-10-21. Each returns HTTP 404 on the global endpoint:
+  - DeepSeek: `deepseek-v3.2`, `deepseek-v3.1`, `deepseek-r1`, `deepseek-ocr`
+  - Qwen: `qwen3-235b`, `qwen3-next-instruct`, `qwen3-next-thinking`, `qwen3-coder`
+  - Zhipu: `glm-5`, `glm-4.7`
+  - Others: `gpt-oss-20b`, `kimi-k2-thinking`, `minimax-m2`, `llama-3.3-70b`
+- `grok-4.1-fast-reasoning`: shut down on 2026-08-20.
+- `claude-3-5-sonnet-v2`: shut down on Vertex on 2026-02-19. It returns HTTP 404 on both global and us-east5.
+
 ## [1.2.7] - 2026-10-13
 
 ### Fixed

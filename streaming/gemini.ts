@@ -30,8 +30,8 @@ function isGemini38FlashModel(modelId: string): boolean {
   return /gemini-3\.8-flash/.test(modelId.toLowerCase());
 }
 
-function isGemini4ArgonModel(modelId: string): boolean {
-  return /gemini-4-argon/.test(modelId.toLowerCase());
+function isGemini4Model(modelId: string): boolean {
+  return modelId.toLowerCase().startsWith("gemini-4");
 }
 
 function isGemini25ProModel(modelId: string): boolean {
@@ -49,9 +49,9 @@ function getGeminiThinkingLevel(
   levels: { LOW: string; MEDIUM: string; HIGH: string },
   levelByEffort: Record<string, string>,
 ): string {
-  if (isGemini3ProModel(modelId) || isGemini4ArgonModel(modelId) ||
+  if (isGemini3ProModel(modelId) || isGemini4Model(modelId) ||
       (isGemini38FlashModel(modelId) && effort === "minimal")) {
-    // Gemini 3 Pro, Gemini 4 Argon, and Gemini 3.8 Flash do not support MINIMAL — floor to LOW
+    // Gemini 3 Pro, Gemini 4, and Gemini 3.8 Flash reject MINIMAL (HTTP 400) — floor to LOW
     if (effort === "minimal" || effort === "low") return levels.LOW;
     if (effort === "medium") return levels.MEDIUM;
     return levels.HIGH;
@@ -143,13 +143,18 @@ export function streamGemini(
       // Add thinking configuration (matches pi-mono's buildParams logic).
       if (model.reasoning) {
         if (options?.reasoning) {
-          const effort = options.reasoning === "xhigh" ? "high" : options.reasoning;
+          // XHIGH goes only to models that declare it (Gemini 4 Hydrogen); every
+          // other Gemini model answers XHIGH with HTTP 400, so it caps at HIGH.
+          const supportsXhigh = model.thinkingLevelMap?.xhigh != null;
+          const effort = options.reasoning === "xhigh" || options.reasoning === "max" ? "high" : options.reasoning;
           const usesLevels = usesThinkingLevels(model.apiId);
           const thinkingConfig: GeminiThinkingConfig = { includeThoughts: true };
 
           if (usesLevels) {
-            // Gemini 3 Pro doesn't support MINIMAL; Flash models do.
-            thinkingConfig.thinkingLevel = getGeminiThinkingLevel(effort, model.apiId, ThinkingLevel, thinkingLevelByEffort);
+            thinkingConfig.thinkingLevel = supportsXhigh && options.reasoning === "xhigh"
+              // @google/genai's ThinkingLevel enum predates XHIGH; the SDK forwards the string.
+              ? "XHIGH"
+              : getGeminiThinkingLevel(effort, model.apiId, ThinkingLevel, thinkingLevelByEffort);
           } else {
             // Gemini 2.5 models use thinking budgets (token counts)
             const budgets: Record<string, number> = {

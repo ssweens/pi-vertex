@@ -1,14 +1,39 @@
 /**
- * MaaS (Model-as-a-Service) open model definitions for Vertex AI
- * Source: https://cloud.google.com/vertex-ai/generative-ai/docs/partner-models/use-partner-models
- * Pricing: https://cloud.google.com/vertex-ai/generative-ai/pricing#partner-models
- * All prices per 1M tokens
+ * MaaS (Model-as-a-Service) open and partner model definitions for Vertex AI
+ * Source: https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/maas/use-open-models
+ * Pricing: https://cloud.google.com/model-garden/partner-models/pricing
+ * All prices per 1M tokens (<= 200K input tokens where pricing is tiered)
+ *
+ * Retired and removed: the open model endpoints Google shut down on 2026-10-21
+ * (DeepSeek V3.2/V3.1/R1/OCR, GLM 5/4.7, gpt-oss-20b, Kimi K2 Thinking,
+ * Llama 3.3 70B, MiniMax M2, Qwen3 235B/Coder/Next) and Grok 4.1 Fast
+ * (shut down 2026-08-20).
  */
 
 import type { VertexModelConfig } from "../types.js";
 
 export const MAAS_MODELS: VertexModelConfig[] = [
   // --- xAI Grok ---
+  // Grok 4.7: GA 2026-09-30. Same context and prices as Grok 4.6 (2x above 200K input).
+  {
+    id: "grok-4.7",
+    name: "Grok 4.7",
+    apiId: "grok-4.7",
+    publisher: "xai",
+    endpointType: "maas",
+    contextWindow: 524288,
+    maxTokens: 32000,
+    input: ["text", "image"],
+    reasoning: true,
+    tools: true,
+    cost: {
+      input: 2.00,
+      output: 6.00,
+      cacheRead: 0.50,
+      cacheWrite: 0,
+    },
+    region: "global",
+  },
   {
     id: "grok-4.6",
     name: "Grok 4.6",
@@ -66,24 +91,76 @@ export const MAAS_MODELS: VertexModelConfig[] = [
     },
     region: "global",
   },
+
+  // --- Meta Muse (Preview) ---
+  // Served only through the stateless OpenAI-compatible Responses API on the
+  // global endpoint (no chat completions, no `store: true`). Input and output
+  // share the 1,048,576-token context; maxTokens is a default that leaves room
+  // for input. Reasoning effort minimal..xhigh (Ember also max); `none` is
+  // rejected, so "off" sends no effort and the model uses its default.
   {
-    id: "grok-4.1-fast-reasoning",
-    name: "Grok 4.1 Fast Reasoning",
-    apiId: "grok-4.1-fast-reasoning",
-    publisher: "xai",
+    id: "muse-wonder-1.0",
+    name: "Muse Wonder 1.0",
+    apiId: "muse-wonder-1.0",
+    publisher: "meta",
     endpointType: "maas",
-    contextWindow: 2000000,
-    maxTokens: 32000,
+    maasApi: "responses",
+    contextWindow: 1048576,
+    maxTokens: 128000,
     input: ["text", "image"],
     reasoning: true,
     tools: true,
     cost: {
-      input: 0.20,
-      output: 0.50,
-      cacheRead: 0.05,
+      input: 4.00,
+      output: 20.00,
+      cacheRead: 0.20,
       cacheWrite: 0,
     },
     region: "global",
+    thinkingLevelMap: { xhigh: "xhigh" },
+  },
+  {
+    id: "muse-spark-1.3",
+    name: "Muse Spark 1.3",
+    apiId: "muse-spark-1.3",
+    publisher: "meta",
+    endpointType: "maas",
+    maasApi: "responses",
+    contextWindow: 1048576,
+    maxTokens: 128000,
+    input: ["text", "image"],
+    reasoning: true,
+    tools: true,
+    cost: {
+      input: 1.25,
+      output: 4.25,
+      cacheRead: 0.15,
+      cacheWrite: 0,
+    },
+    region: "global",
+    thinkingLevelMap: { xhigh: "xhigh" },
+  },
+  {
+    id: "muse-ember-1.0",
+    name: "Muse Ember 1.0",
+    apiId: "muse-ember-1.0",
+    publisher: "meta",
+    endpointType: "maas",
+    maasApi: "responses",
+    contextWindow: 1048576,
+    maxTokens: 128000,
+    input: ["text", "image"],
+    reasoning: true,
+    tools: true,
+    // Above 200K input every token bills at 3x ($0.30/$1.50/$0.012).
+    cost: {
+      input: 0.10,
+      output: 0.50,
+      cacheRead: 0.004,
+      cacheWrite: 0,
+    },
+    region: "global",
+    thinkingLevelMap: { xhigh: "xhigh", max: "max" },
   },
 
   // --- Meta Llama ---
@@ -120,25 +197,6 @@ export const MAAS_MODELS: VertexModelConfig[] = [
     cost: {
       input: 0.25,
       output: 0.70,
-      cacheRead: 0,
-      cacheWrite: 0,
-    },
-    region: "global",
-  },
-  {
-    id: "llama-3.3-70b",
-    name: "Llama 3.3 70B",
-    apiId: "meta/llama-3.3-70b-instruct-maas",
-    publisher: "meta",
-    endpointType: "maas",
-    contextWindow: 128000,
-    maxTokens: 8192,
-    input: ["text"],
-    reasoning: false,
-    tools: true,
-    cost: {
-      input: 0.72,
-      output: 0.72,
       cacheRead: 0,
       cacheWrite: 0,
     },
@@ -224,81 +282,28 @@ export const MAAS_MODELS: VertexModelConfig[] = [
   },
 
   // --- DeepSeek ---
+  // DeepSeek-V4.1-Flash: global only. 1M context; output shares it, so maxTokens
+  // is a default. Thinks only when `reasoning_effort` is sent: minimal/low/medium/high/max
+  // (`xhigh` and `none` are rejected), so "off" sends nothing and does not think.
   {
-    id: "deepseek-v3.2",
-    name: "DeepSeek V3.2",
-    apiId: "deepseek-ai/deepseek-v3.2-maas",
+    id: "deepseek-v4.1-flash",
+    name: "DeepSeek V4.1 Flash",
+    apiId: "deepseek-ai/deepseek-v4.1-flash-maas",
     publisher: "deepseek-ai",
     endpointType: "maas",
-    contextWindow: 163840,
-    maxTokens: 32000,
-    input: ["text"],
-    reasoning: true,
-    tools: true,
-    cost: {
-      input: 0.56,
-      output: 1.68,
-      cacheRead: 0.056,
-      cacheWrite: 0,
-    },
-    region: "global",
-  },
-  {
-    id: "deepseek-v3.1",
-    name: "DeepSeek V3.1",
-    apiId: "deepseek-ai/deepseek-v3.1-maas",
-    publisher: "deepseek-ai",
-    endpointType: "maas",
-    contextWindow: 163840,
-    maxTokens: 32000,
-    input: ["text"],
-    reasoning: true,
-    tools: true,
-    cost: {
-      input: 0.60,
-      output: 1.70,
-      cacheRead: 0.06,
-      cacheWrite: 0,
-    },
-    region: "global",
-  },
-  {
-    id: "deepseek-r1",
-    name: "DeepSeek R1",
-    apiId: "deepseek-ai/deepseek-r1-0528-maas",
-    publisher: "deepseek-ai",
-    endpointType: "maas",
-    contextWindow: 163840,
-    maxTokens: 32000,
-    input: ["text"],
-    reasoning: true,
-    tools: true,
-    cost: {
-      input: 1.35,
-      output: 5.40,
-      cacheRead: 0,
-      cacheWrite: 0,
-    },
-    region: "global",
-  },
-  {
-    id: "deepseek-ocr",
-    name: "DeepSeek OCR",
-    apiId: "deepseek-ai/deepseek-ocr-maas",
-    publisher: "deepseek-ai",
-    endpointType: "maas",
-    contextWindow: 163840,
-    maxTokens: 32000,
+    contextWindow: 1048576,
+    maxTokens: 65536,
     input: ["text", "image"],
-    reasoning: false,
-    tools: false,
+    reasoning: true,
+    tools: true,
     cost: {
       input: 0.30,
       output: 1.20,
-      cacheRead: 0,
+      cacheRead: 0.03,
       cacheWrite: 0,
     },
     region: "global",
+    thinkingLevelMap: { max: "max" },
   },
 
   // --- OpenAI (gpt-oss) ---
@@ -317,145 +322,6 @@ export const MAAS_MODELS: VertexModelConfig[] = [
       input: 0.09,
       output: 0.36,
       cacheRead: 0,
-      cacheWrite: 0,
-    },
-    region: "global",
-  },
-  {
-    id: "gpt-oss-20b",
-    name: "GPT-OSS 20B",
-    apiId: "openai/gpt-oss-20b-maas",
-    publisher: "openai",
-    endpointType: "maas",
-    contextWindow: 131072,
-    maxTokens: 32000,
-    input: ["text"],
-    reasoning: false,
-    tools: true,
-    cost: {
-      input: 0.07,
-      output: 0.25,
-      cacheRead: 0.007,
-      cacheWrite: 0,
-    },
-    region: "global",
-  },
-
-  // --- Qwen ---
-  {
-    id: "qwen3-235b",
-    name: "Qwen 3 235B",
-    apiId: "qwen/qwen3-235b-a22b-instruct-2507-maas",
-    publisher: "qwen",
-    endpointType: "maas",
-    contextWindow: 262144,
-    maxTokens: 32000,
-    input: ["text"],
-    reasoning: true,
-    tools: true,
-    cost: {
-      input: 0.22,
-      output: 0.88,
-      cacheRead: 0,
-      cacheWrite: 0,
-    },
-    region: "global",
-  },
-  {
-    id: "qwen3-next-instruct",
-    name: "Qwen 3 Next Instruct",
-    apiId: "qwen/qwen3-next-instruct-80b-maas",
-    publisher: "qwen",
-    endpointType: "maas",
-    contextWindow: 262144,
-    maxTokens: 32000,
-    input: ["text"],
-    reasoning: true,
-    tools: true,
-    cost: {
-      input: 0.15,
-      output: 1.20,
-      cacheRead: 0,
-      cacheWrite: 0,
-    },
-    region: "global",
-  },
-  {
-    id: "qwen3-next-thinking",
-    name: "Qwen 3 Next Thinking",
-    apiId: "qwen/qwen3-next-thinking-80b-maas",
-    publisher: "qwen",
-    endpointType: "maas",
-    contextWindow: 262144,
-    maxTokens: 32000,
-    input: ["text"],
-    reasoning: true,
-    tools: true,
-    cost: {
-      input: 0.15,
-      output: 1.20,
-      cacheRead: 0,
-      cacheWrite: 0,
-    },
-    region: "global",
-  },
-  {
-    id: "qwen3-coder",
-    name: "Qwen 3 Coder",
-    apiId: "qwen/qwen3-coder-480b-a35b-instruct-maas",
-    publisher: "qwen",
-    endpointType: "maas",
-    contextWindow: 262144,
-    maxTokens: 32000,
-    input: ["text"],
-    reasoning: true,
-    tools: true,
-    cost: {
-      input: 0.22,
-      output: 1.80,
-      cacheRead: 0.022,
-      cacheWrite: 0,
-    },
-    region: "global",
-  },
-
-  // --- Moonshot ---
-  {
-    id: "kimi-k2-thinking",
-    name: "Kimi K2 Thinking",
-    apiId: "moonshotai/kimi-k2-thinking-maas",
-    publisher: "moonshotai",
-    endpointType: "maas",
-    contextWindow: 262144,
-    maxTokens: 32000,
-    input: ["text"],
-    reasoning: true,
-    tools: true,
-    cost: {
-      input: 0.60,
-      output: 2.50,
-      cacheRead: 0.06,
-      cacheWrite: 0,
-    },
-    region: "global",
-  },
-
-  // --- MiniMax ---
-  {
-    id: "minimax-m2",
-    name: "MiniMax M2",
-    apiId: "minimaxai/minimax-m2-maas",
-    publisher: "minimaxai",
-    endpointType: "maas",
-    contextWindow: 196608,
-    maxTokens: 32000,
-    input: ["text"],
-    reasoning: true,
-    tools: true,
-    cost: {
-      input: 0.30,
-      output: 1.20,
-      cacheRead: 0.03,
       cacheWrite: 0,
     },
     region: "global",
@@ -497,45 +363,7 @@ export const MAAS_MODELS: VertexModelConfig[] = [
     cost: {
       input: 1.40,
       output: 4.40,
-      cacheRead: 0.26,
-      cacheWrite: 0,
-    },
-    region: "global",
-  },
-  {
-    id: "glm-5",
-    name: "GLM 5",
-    apiId: "zai-org/glm-5-maas",
-    publisher: "zai-org",
-    endpointType: "maas",
-    contextWindow: 200000,
-    maxTokens: 32000,
-    input: ["text"],
-    reasoning: true,
-    tools: true,
-    cost: {
-      input: 1.00,
-      output: 3.20,
-      cacheRead: 0.10,
-      cacheWrite: 0,
-    },
-    region: "global",
-  },
-  {
-    id: "glm-4.7",
-    name: "GLM 4.7",
-    apiId: "zai-org/glm-4.7-maas",
-    publisher: "zai-org",
-    endpointType: "maas",
-    contextWindow: 200000,
-    maxTokens: 32000,
-    input: ["text"],
-    reasoning: true,
-    tools: true,
-    cost: {
-      input: 0.60,
-      output: 2.20,
-      cacheRead: 0,
+      cacheRead: 0.14,
       cacheWrite: 0,
     },
     region: "global",

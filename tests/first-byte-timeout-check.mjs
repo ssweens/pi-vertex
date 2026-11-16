@@ -24,10 +24,12 @@ const { port } = server.address();
 // The wrapper matches Vertex streaming URLs by substring, so a local URL carrying those
 // markers in its path exercises the real wrapper without DNS or credentials.
 const base = `http://127.0.0.1:${port}/aiplatform.googleapis.com/endpoints/openapi`;
+// Meta Muse streams from the publisher Responses API instead of /endpoints/openapi.
+const responsesBase = `http://127.0.0.1:${port}/aiplatform.googleapis.com/publishers/meta/v1/responses`;
 installSseCommentFilter();
 
-async function read(path) {
-	const response = await fetch(`${base}${path}`);
+async function read(path, root = base) {
+	const response = await fetch(`${root}${path}`);
 	let body = "";
 	for await (const chunk of response.body) body += new TextDecoder().decode(chunk);
 	return body;
@@ -38,6 +40,7 @@ await assert.rejects(read("/dead"), /sent no data for 0s after accepting this st
 const elapsed = Date.now() - started;
 assert(elapsed < 3000, `a dead stream must fail fast, took ${elapsed}ms`);
 assert(elapsed >= 300, `must wait its budget first, gave up after ${elapsed}ms`);
+await assert.rejects(read("/dead", responsesBase), /sent no data/, "a dead Responses API stream must fail fast too");
 
 for (const path of ["/live", "/slow-start"]) {
 	const body = await read(path);

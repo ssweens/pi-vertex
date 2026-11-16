@@ -3,16 +3,73 @@
  * Source: https://docs.cloud.google.com/vertex-ai/generative-ai/docs/models
  * Pricing: https://cloud.google.com/vertex-ai/generative-ai/pricing
  * All prices per 1M tokens (standard tier, <= 200K input tokens)
- * Verified against the Vertex AI model catalog on 2026-10-13.
+ * Verified against the Vertex AI model catalog on 2026-10-13; Gemini 4 entries
+ * re-verified against the Gemini Enterprise Agent Platform catalog on 2026-11-15.
  */
 
+import type { ThinkingLevelMap } from "@earendil-works/pi-ai";
 import type { VertexModelConfig } from "../types.js";
 
+// Gemini 4 rejects MINIMAL (HTTP 400): hide it in Pi; streaming/gemini.ts also floors it to LOW.
+const GEMINI_4_THINKING: ThinkingLevelMap = { minimal: null };
+
 export const GEMINI_MODELS: VertexModelConfig[] = [
-  // --- Gemini 4 (GA, 2026-10-13) ---
-  // Introductory pricing through 2026-11-30; rises to $4.00/$20.00 after.
-  // Supports "long decode" up to 1M output tokens; 65536 is the default
-  // synchronous limit, consistent with the rest of the catalog.
+  // --- Gemini 4 ---
+  // Unified 1M input+output limit. "Long decode" extends output to 1M tokens;
+  // 65536 is the per-segment streaming limit, consistent with the rest of the catalog.
+  // Implicit caching only; durable caching is on by default.
+
+  // GA 2026-11-12, short-term release (45-day retirement notice). Thinking levels
+  // LOW/MEDIUM/HIGH (default)/XHIGH — the only Gemini model that accepts XHIGH.
+  // Cache writes ($1.875/1M) bill from 2027-01-12; Gemini streams report no
+  // cache-write tokens, so cacheWrite stays 0.
+  {
+    id: "gemini-4-hydrogen",
+    name: "Gemini 4 Hydrogen",
+    apiId: "gemini-4-hydrogen",
+    publisher: "google",
+    endpointType: "gemini",
+    contextWindow: 1048576,
+    maxTokens: 65536,
+    input: ["text", "image"],
+    reasoning: true,
+    tools: true,
+    cost: {
+      input: 1.50,
+      output: 7.50,
+      cacheRead: 0.075,
+      cacheWrite: 0,
+    },
+    region: "global",
+    thinkingLevelMap: { ...GEMINI_4_THINKING, xhigh: "xhigh" },
+  },
+
+  // GA 2026-11-10, Google Frontier Model (verified enterprise customers in select
+  // regions). Thinking levels LOW/MEDIUM (default)/HIGH. Introductory pricing
+  // through 2026-11-30; rises to $4.00/$20.00 ($0.20 cached) after.
+  {
+    id: "gemini-4-carbon",
+    name: "Gemini 4 Carbon",
+    apiId: "gemini-4-carbon",
+    publisher: "google",
+    endpointType: "gemini",
+    contextWindow: 1048576,
+    maxTokens: 65536,
+    input: ["text", "image"],
+    reasoning: true,
+    tools: true,
+    cost: {
+      input: 2.00,
+      output: 10.00,
+      cacheRead: 0.10,
+      cacheWrite: 0,
+    },
+    region: "global",
+    thinkingLevelMap: GEMINI_4_THINKING,
+  },
+
+  // GA 2026-10-13. Thinking levels LOW/MEDIUM (default)/HIGH. Introductory
+  // pricing through 2026-11-30; rises to $4.00/$20.00 ($0.20 cached) after.
   {
     id: "gemini-4-argon",
     name: "Gemini 4 Argon",
@@ -31,6 +88,7 @@ export const GEMINI_MODELS: VertexModelConfig[] = [
       cacheWrite: 0,
     },
     region: "global",
+    thinkingLevelMap: GEMINI_4_THINKING,
   },
 
   // --- Gemini 3.8 (GA, 2026-09-02) ---

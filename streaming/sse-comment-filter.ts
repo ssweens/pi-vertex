@@ -129,12 +129,16 @@ function requestUrl(input: RequestInfo | URL): string {
   return input.url;
 }
 
-/** Vertex AI streaming endpoints: Gemini SSE, MaaS chat completions, Anthropic raw predict. */
+/**
+ * Vertex AI streaming endpoints: Gemini SSE, MaaS chat completions, publisher
+ * Responses API (Meta Muse), Anthropic raw predict.
+ */
 function isVertexStreamingUrl(url: string): boolean {
   if (!url.includes("aiplatform.googleapis.com")) return false;
   return (
     url.includes("streamGenerateContent") ||
     url.includes("/endpoints/openapi/") ||
+    url.includes("/v1/responses") ||
     url.includes("streamRawPredict")
   );
 }

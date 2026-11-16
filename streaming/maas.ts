@@ -2,7 +2,8 @@
  * MaaS streaming handler for Claude and all other models.
  *
  * - Anthropic models: native AnthropicVertex SDK streaming
- * - Other MaaS models: Vertex OpenAI-compatible Chat Completions endpoint
+ * - Other MaaS models: Vertex OpenAI-compatible Chat Completions endpoint, or the
+ *   publisher's OpenAI-compatible Responses API for models with `maasApi: "responses"`
  */
 
 import type { VertexModelConfig, Context, StreamOptions } from "../types.js";
@@ -11,6 +12,7 @@ import {
   createAssistantMessageEventStream,
   type AssistantMessageEventStream,
   type Model,
+  type SimpleStreamOptions,
   calculateCost,
 } from "@earendil-works/pi-ai";
 
@@ -327,16 +329,69 @@ async function streamAnthropic(
   stream.push({ type: "done", reason: output.stopReason, message: output });
 }
 
+/** Chat Completions model on the Vertex OpenAI-compatible endpoint (`/endpoints/openapi`). */
+function chatCompletionsModel(model: VertexModelConfig, baseUrl: string): Model<"openai-completions"> {
+  return {
+    id: model.apiId.includes("/") ? model.apiId : `${model.publisher}/${model.apiId}`,
+    name: model.name,
+    api: "openai-completions",
+    provider: "vertex",
+    baseUrl: `${baseUrl}/endpoints/openapi`,
+    reasoning: model.reasoning,
+    thinkingLevelMap: model.thinkingLevelMap,
+    input: model.input,
+    cost: model.cost,
+    contextWindow: model.contextWindow,
+    maxTokens: model.maxTokens,
+    headers: {},
+    compat: {
+      supportsStore: false,
+      supportsDeveloperRole: false,
+      // DeepSeek on Vertex thinks only when `reasoning_effort` is present.
+      supportsReasoningEffort: model.publisher === "deepseek-ai",
+      maxTokensField: "max_tokens",
+      thinkingFormat: model.publisher === "zai-org" ? "zai" : "openai",
+    },
+  };
+}
+
+/**
+ * Responses model on the publisher's OpenAI-compatible endpoint
+ * (`/publishers/{publisher}/v1/responses`), addressed by bare model id.
+ * pi-ai always sends `store: false`, which these endpoints require.
+ */
+function responsesModel(model: VertexModelConfig, baseUrl: string): Model<"openai-responses"> {
+  return {
+    id: model.apiId,
+    name: model.name,
+    api: "openai-responses",
+    provider: "vertex",
+    baseUrl: `${baseUrl}/publishers/${model.publisher}/v1`,
+    reasoning: model.reasoning,
+    // Effort `none` is rejected; `off: null` makes pi-ai omit `reasoning` when no
+    // effort is requested, so the model runs at its default.
+    thinkingLevelMap: { ...model.thinkingLevelMap, off: null },
+    input: model.input,
+    cost: model.cost,
+    contextWindow: model.contextWindow,
+    maxTokens: model.maxTokens,
+    headers: {},
+    compat: {
+      // No 24h retention on Vertex: never send `prompt_cache_retention`.
+      supportsLongCacheRetention: false,
+    },
+  };
+}
+
 export function streamMaaS(
   model: VertexModelConfig,
   context: Context,
   options?: StreamOptions,
 ): AssistantMessageEventStream {
   const stream = createAssistantMessageEventStream();
+  const useResponses = model.maasApi === "responses";
 
   (async () => {
-    const apiModelId = model.apiId.includes("/") ? model.apiId : `${model.publisher}/${model.apiId}`;
-
     try {
       if (model.publisher === "anthropic") {
         await streamAnthropic(model, context, options, stream);
@@ -344,43 +399,24 @@ export function streamMaaS(
         return;
       }
 
-      // Non-Anthropic MaaS models: Vertex OpenAI-compatible endpoint.
+      // Non-Anthropic MaaS models: Vertex OpenAI-compatible endpoints via pi-ai.
       const location = resolveLocation(model.region);
       const auth = getAuthConfig(location);
       const accessToken = await getAccessToken();
       const baseUrl = buildBaseUrl(auth.projectId, auth.location);
-      const endpoint = `${baseUrl}/endpoints/openapi`;
-
-      const modelForPi: Model<"openai-completions"> = {
-        id: apiModelId,
-        name: model.name,
-        api: "openai-completions",
-        provider: "vertex",
-        baseUrl: endpoint,
-        reasoning: model.reasoning,
-        input: model.input,
-        cost: model.cost,
-        contextWindow: model.contextWindow,
-        maxTokens: model.maxTokens,
-        headers: {},
-        compat: {
-          supportsStore: false,
-          supportsDeveloperRole: false,
-          supportsReasoningEffort: false,
-          maxTokensField: "max_tokens",
-          thinkingFormat: model.publisher === "qwen" ? "qwen" : model.publisher === "zai-org" ? "zai" : "openai",
-        },
-      };
-
-      // Pi 0.99 moved per-API stream functions off the pi-ai root.
-      // Pi's extension loader maps the compat entry at runtime.
-      const { openAICompletionsApi } = await import("@earendil-works/pi-ai/compat");
-      const innerStream = openAICompletionsApi().streamSimple(modelForPi, context as any, {
+      const innerOptions: SimpleStreamOptions = {
         ...options,
         apiKey: accessToken,
         maxTokens: options?.maxTokens || model.maxTokens,
         temperature: options?.temperature,
-      });
+      };
+
+      // Pi 0.99 moved per-API stream functions off the pi-ai root.
+      // Pi's extension loader maps the compat entry at runtime.
+      const { openAICompletionsApi, openAIResponsesApi } = await import("@earendil-works/pi-ai/compat");
+      const innerStream = useResponses
+        ? openAIResponsesApi().streamSimple(responsesModel(model, baseUrl), context as any, innerOptions)
+        : openAICompletionsApi().streamSimple(chatCompletionsModel(model, baseUrl), context as any, innerOptions);
 
       for await (const event of innerStream) {
         if ("partial" in event && event.partial) event.partial.model = model.id;
@@ -401,7 +437,7 @@ export function streamMaaS(
         error: {
           role: "assistant",
           content: [],
-          api: model.publisher === "anthropic" ? "anthropic-messages" : "openai-completions",
+          api: model.publisher === "anthropic" ? "anthropic-messages" : useResponses ? "openai-responses" : "openai-completions",
           provider: "vertex",
           model: model.id,
           usage: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, totalTokens: 0, cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 } },

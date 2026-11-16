@@ -24,6 +24,8 @@ export type {
   UserMessage,
 } from "@earendil-works/pi-ai";
 
+import type { ThinkingLevel, ThinkingLevelMap } from "@earendil-works/pi-ai";
+
 // Vertex-specific types
 
 /**
@@ -32,6 +34,13 @@ export type {
  */
 export type ModelInputType = "text" | "image";
 export type EndpointType = "gemini" | "maas";
+
+/**
+ * Wire API for non-Anthropic MaaS models. Most use the OpenAI-compatible Chat
+ * Completions endpoint (`/endpoints/openapi`); some publishers (Meta Muse) only
+ * serve the OpenAI-compatible Responses API (`/publishers/{publisher}/v1/responses`).
+ */
+export type MaasApi = "chat-completions" | "responses";
 
 export interface ModelCost {
   input: number;
@@ -63,6 +72,13 @@ export interface VertexModelConfig {
    */
   costRegional?: ModelCost;
   region: string;
+  /**
+   * Pi thinking level → provider level. Passed to Pi so the selector offers only
+   * supported levels: `null` hides a level, and `xhigh`/`max` appear only when set.
+   */
+  thinkingLevelMap?: ThinkingLevelMap;
+  /** Non-Anthropic MaaS wire API. Default: "chat-completions". */
+  maasApi?: MaasApi;
 }
 
 export interface AuthConfig {
@@ -74,6 +90,6 @@ export interface AuthConfig {
 export interface StreamOptions {
   maxTokens?: number;
   temperature?: number;
-  reasoning?: "minimal" | "low" | "medium" | "high" | "xhigh";
+  reasoning?: ThinkingLevel;
   signal?: AbortSignal;
 }

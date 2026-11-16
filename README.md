@@ -11,19 +11,19 @@ export GOOGLE_CLOUD_PROJECT=your-project-id
 export GOOGLE_APPLICATION_CREDENTIALS=/path/to/key.json
 ```
 
-Set your GCP project and credentials. Vertex AI models (Gemini, Claude, Llama, DeepSeek, Qwen, Mistral, and others) appear in pi's model selector, billed through your GCP project.
+Set your GCP project and credentials. Vertex AI models (Gemini, Claude, Grok, Meta Muse and Llama, DeepSeek, Mistral, and others) appear in pi's model selector, billed through your GCP project.
 
 ## Features
 
-- **56 models** across 4 categories:
-  - **Gemini** (12): 4 Argon, 3.8 Flash, 3.7 Flash, 3.6 Flash, 3.5 Flash, 3.5 Flash-Lite, 3.1 Pro, 3.1 Flash-Lite, 3 Flash, 2.5 Pro, 2.5 Flash, 2.5 Flash-Lite
-  - **Claude** (17): Opus 5.5, Sonnet 5.5, Fable 5.1, Opus 5, Sonnet 5, Fable 5, Opus 4.8, Opus 4.7, Opus 4.6, Sonnet 4.6, Opus/Sonnet/Haiku 4.5, Opus 4.1, Opus 4, Sonnet 4, 3.5 Sonnet v2
-  - **Llama** (3): 4 Maverick, 4 Scout, 3.3 70B
-  - **Other MaaS** (24): Grok 4.6, Grok 4.3, Grok 4.20, Grok 4.1 Fast, Gemma, Mistral, DeepSeek, Qwen, OpenAI GPT-OSS, Kimi, MiniMax, GLM 5.2, GLM
+- **49 models** across 4 categories:
+  - **Gemini** (14): 4 Hydrogen, 4 Carbon, 4 Argon, 3.8 Flash, 3.7 Flash, 3.6 Flash, 3.5 Flash, 3.5 Flash-Lite, 3.1 Pro, 3.1 Flash-Lite, 3 Flash, 2.5 Pro, 2.5 Flash, 2.5 Flash-Lite
+  - **Claude** (18): Fable 5.2, Opus 5.5, Sonnet 5.5, Haiku 5.5, Fable 5.1, Opus 5, Sonnet 5, Fable 5, Opus 4.8, Opus 4.7, Opus 4.6, Sonnet 4.6, Opus/Sonnet/Haiku 4.5, Opus 4.1, Opus 4, Sonnet 4
+  - **Meta** (5): Muse Wonder 1.0, Muse Spark 1.3, Muse Ember 1.0, Llama 4 Maverick, Llama 4 Scout
+  - **Other MaaS** (10): Grok 4.7, Grok 4.6, Grok 4.3, Grok 4.20, DeepSeek V4.1 Flash, Mistral (4), OpenAI GPT-OSS 120B, Gemma 4, GLM 5.2
 
 - **Unified streaming**: Single provider, multiple model families
 - **Full tool calling support**: All models with multi-turn tool use and proper tool result handling
-- **Thinking/reasoning**: Gemini 3 thinking levels, Gemini 2.5 thinking budgets, thought signature preservation
+- **Thinking/reasoning**: Gemini 3/4 thinking levels (including XHIGH on Gemini 4 Hydrogen), Gemini 2.5 thinking budgets, per-model reasoning effort for Claude, Muse, and DeepSeek, thought signature preservation
 - **Automatic auth**: Uses Google Application Default Credentials
 - **Region awareness**: Global endpoints where supported, regional where required
 - **Pricing tracking**: Built-in cost per token for all models (including thinking tokens and regional endpoint premiums)
@@ -88,19 +88,19 @@ pi --provider vertex --model gemini-2.5-pro --version
 # Use any supported model
 pi --provider vertex --model claude-opus-5-5
 pi --provider vertex --model claude-sonnet-5-5
-pi --provider vertex --model claude-fable-5-1
-pi --provider vertex --model claude-opus-4-8
-pi --provider vertex --model grok-4.6
-pi --provider vertex --model grok-4.3
+pi --provider vertex --model claude-fable-5-2
+pi --provider vertex --model claude-haiku-5-5
+pi --provider vertex --model grok-4.7
 pi --provider vertex --model glm-5.2
-pi --provider vertex --model gemini-3.8-flash
+pi --provider vertex --model gemini-4-hydrogen
 pi --provider vertex --model gemini-4-argon
-pi --provider vertex --model gemini-2.5-pro
+pi --provider vertex --model gemini-3.8-flash
+pi --provider vertex --model muse-wonder-1.0
 pi --provider vertex --model llama-4-maverick
-pi --provider vertex --model deepseek-v3.2
+pi --provider vertex --model deepseek-v4.1-flash
 
 # With options
-pi --provider vertex --model claude-sonnet-4-6 --reasoning high
+pi --provider vertex --model gemini-4-hydrogen --thinking xhigh
 ```
 
 ### Shell alias (recommended)
@@ -127,6 +127,8 @@ alias pil="GOOGLE_CLOUD_PROJECT=your-project pi --provider vertex --model llama-
 
 | Model | Context | Max Tokens | Input | Reasoning | Price (in/out) |
 |-------|---------|------------|-------|-----------|----------------|
+| gemini-4-hydrogen | 1M | 65,536 | text, image | ✅ | $1.50/$7.50 |
+| gemini-4-carbon | 1M | 65,536 | text, image | ✅ | $2.00/$10.00 |
 | gemini-4-argon | 1M | 65,536 | text, image | ✅ | $2.00/$10.00 |
 | gemini-3.8-flash | 1M | 65,536 | text, image | ✅ | $0.75/$3.75 |
 | gemini-3.7-flash | 1M | 65,536 | text, image | ✅ | $0.75/$3.75 |
@@ -140,7 +142,11 @@ alias pil="GOOGLE_CLOUD_PROJECT=your-project pi --provider vertex --model llama-
 | gemini-2.5-flash | 1M | 65,536 | text, image | ✅ | $0.30/$2.50 |
 | gemini-2.5-flash-lite | 1M | 65,536 | text, image | ✅ | $0.10/$0.40 |
 
-`gemini-4-argon` uses introductory pricing of $2.00/$10.00 per 1M tokens (cached input $0.10) through 2026-11-30, rising to $4.00/$20.00 after. It supports "long decode" up to 1M output tokens; this extension uses the default 65,536 synchronous limit.
+`gemini-4-argon` and `gemini-4-carbon` use introductory pricing of $2.00/$10.00 per 1M tokens (cached input $0.10) through 2026-11-30, rising to $4.00/$20.00 after. Argon supports "long decode" up to 1M output tokens; this extension uses the default 65,536 synchronous limit. `gemini-4-carbon` is a Frontier Model available only to verified enterprise customers.
+
+`gemini-4-hydrogen` is a short-term release: Google retires it with 45 days' notice. Its 1M token limit covers input and output together. It is the only Gemini model that accepts the `xhigh` thinking level.
+
+Gemini 4 models reject the MINIMAL thinking level, so pi does not offer `minimal` for them.
 
 `gemini-3.1-pro` is still a Preview offering on Vertex (API id `gemini-3.1-pro-preview`); everything else in this table is GA.
 
@@ -152,8 +158,10 @@ Prices shown are for the **global** endpoint. Non-global regions (us-east5, euro
 
 | Model | Context | Max Tokens | Input | Reasoning | Price global (in/out) | Price regional (in/out) |
 |-------|---------|------------|-------|-----------|----------------------|------------------------|
+| claude-fable-5-2 | 1M | 128,000 | text, image | ✅ | $8.00/$40.00 | $8.80/$44.00 |
 | claude-opus-5-5 | 1M | 128,000 | text, image | ✅ | $4.00/$20.00 | $4.40/$22.00 |
 | claude-sonnet-5-5 | 1M | 128,000 | text, image | ✅ | $2.00/$10.00 | $2.20/$11.00 |
+| claude-haiku-5-5 | 1M | 128,000 | text, image | ✅ | $0.10/$0.50 | $0.11/$0.55 |
 | claude-fable-5-1 | 1M | 128,000 | text, image | ✅ | $10.00/$50.00 | $11.00/$55.00 |
 | claude-opus-5 | 1M | 128,000 | text, image | ✅ | $5.00/$25.00 | $5.50/$27.50 |
 | claude-sonnet-5 | 1M | 128,000 | text, image | ✅ | $2.00/$10.00 | $2.20/$11.00 |
@@ -168,17 +176,22 @@ Prices shown are for the **global** endpoint. Non-global regions (us-east5, euro
 | claude-opus-4-1 | 200K | 32,000 | text, image | ✅ | $15.00/$75.00 | (uniform) |
 | claude-opus-4 | 200K | 32,000 | text, image | ✅ | $15.00/$75.00 | (uniform) |
 | claude-sonnet-4 | 200K | 64,000 | text, image | ✅ | $3.00/$15.00 | (uniform) |
-| claude-3-5-sonnet-v2 | 200K | 8,192 | text, image | ❌ | $3.00/$15.00 | (uniform) |
 
-Claude 5, 5.5, and Fable models require provider data sharing on your project's publisher model config. Without it Vertex returns HTTP 403 asking you to set `PublisherModelConfig.data_sharing_enabled_provider`. Fable 5.1 also requires the Advanced AI Safety Addendum in Model Garden.
+Claude 5, 5.5, and Fable models require provider data sharing on your project's publisher model config. Without it Vertex returns HTTP 403 asking you to set `PublisherModelConfig.data_sharing_enabled_provider`. Fable 5.1 and 5.2 also require the Advanced AI Safety Addendum in Model Garden. Every Claude model must be enabled on its Model Garden card first; until then Vertex returns HTTP 404.
 
-### Llama Models
+`claude-haiku-5-5` prices apply below 100K input tokens. At 100K input tokens or more, every token in the request bills at 5x. Claude 3.5 Sonnet v2 was shut down on Vertex on 2026-02-19 and has been removed.
+
+### Meta Models
 
 | Model | Context | Max Tokens | Input | Reasoning | Price (in/out) | Region |
 |-------|---------|------------|-------|-----------|----------------|--------|
+| muse-wonder-1.0 | 1M | 128,000 | text, image | ✅ | $4.00/$20.00 | global |
+| muse-spark-1.3 | 1M | 128,000 | text, image | ✅ | $1.25/$4.25 | global |
+| muse-ember-1.0 | 1M | 128,000 | text, image | ✅ | $0.10/$0.50 | global |
 | llama-4-maverick | 524K | 32,000 | text | ✅ | $0.35/$1.15 | global |
 | llama-4-scout | 1,310K | 32,000 | text | ✅ | $0.25/$0.70 | global |
-| llama-3.3-70b | 128K | 8,192 | text | ❌ | $0.72/$0.72 | global |
+
+The Muse models are in Preview. They run only on the global endpoint and only through Meta's stateless Responses API (`publishers/meta/v1/responses`), which pi-vertex calls for them automatically. Their 1,048,576-token context covers input and output together; 128,000 is the default output cap. Reasoning effort is `minimal` to `xhigh`; `muse-ember-1.0` also accepts `max`. At thinking level `off`, pi-vertex sends no effort and the model uses its default. Above 200K input tokens, `muse-ember-1.0` bills every token at 3x.
 
 ### Other MaaS Models
 
@@ -188,26 +201,18 @@ Claude 5, 5.5, and Fable models require provider data sharing on your project's 
 | mistral-small-3.1 | 128K | mistralai | $0.10/$0.30 | global |
 | mistral-ocr | 30 pages | mistralai | $0.0005/page | global |
 | codestral-2 | 128K | mistralai | $0.30/$0.90 | global |
-| deepseek-v3.2 | 163K | deepseek-ai | $0.56/$1.68 | global |
-| deepseek-v3.1 | 163K | deepseek-ai | $0.60/$1.70 | global |
-| deepseek-r1 | 163K | deepseek-ai | $1.35/$5.40 | global |
-| deepseek-ocr | Varies | deepseek-ai | $0.0003/page | global |
-| qwen3-235b | 262K | qwen | $0.22/$0.88 | global |
-| qwen3-next-instruct | 262K | qwen | $0.15/$1.20 | global |
-| qwen3-next-thinking | 262K | qwen | $0.15/$1.20 | global |
-| qwen3-coder | 262K | qwen | $0.22/$1.80 | global |
+| deepseek-v4.1-flash | 1M | deepseek-ai | $0.30/$1.20 | global |
 | gpt-oss-120b | 131K | openai | $0.09/$0.36 | global |
-| gpt-oss-20b | 131K | openai | $0.07/$0.25 | global |
-| kimi-k2-thinking | 262K | moonshotai | $0.60/$2.50 | global |
-| minimax-m2 | 196K | minimaxai | $0.30/$1.20 | global |
 | glm-5.2 | 1M | zai-org | $1.40/$4.40 | global |
-| glm-5 | 200K | zai-org | $1.00/$3.20 | global |
-| glm-4.7 | 200K | zai-org | $0.60/$2.20 | global |
+| grok-4.7 | 524K | xai | $2.00/$6.00 | global |
 | grok-4.6 | 524K | xai | $2.00/$6.00 | global |
 | grok-4.3 | 1M | xai | $1.25/$2.50 | global |
 | grok-4.20-reasoning | 1M | xai | $1.25/$2.50 | global |
-| grok-4.1-fast-reasoning | 2M | xai | $0.20/$0.50 | global |
 | gemma-4-26b-a4b-it | 262K | google | $0.15/$0.60 | global |
+
+`deepseek-v4.1-flash` accepts text and image input. It thinks only when a reasoning effort is set (`minimal` to `high`, or `max`); at thinking level `off` it answers without thinking.
+
+**Retired:** Google shut down these open model endpoints on 2026-10-21, and they have been removed: `deepseek-v3.2`, `deepseek-v3.1`, `deepseek-r1`, `deepseek-ocr`, `qwen3-235b`, `qwen3-next-instruct`, `qwen3-next-thinking`, `qwen3-coder`, `gpt-oss-20b`, `kimi-k2-thinking`, `minimax-m2`, `glm-5`, `glm-4.7`, and `llama-3.3-70b`. `grok-4.1-fast-reasoning` was shut down on 2026-08-20 and has also been removed.
 
 ## Regional Endpoints
 
