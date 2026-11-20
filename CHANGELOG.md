@@ -2,6 +2,20 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.4.0] - 2026-11-20
+
+### Added
+- Gemini 4 Neon (`gemini-4-neon`): 1M combined context, 65,536 foreground output cap, text/image input, tools, and LOW through XHIGH thinking. Global prices are $3/$15 per 1M input/output tokens, with $0.15 cached input. Non-global prices are 10% higher.
+- DeepSeek V4.1 Flash 1017 (`deepseek-v4.1-flash-1017`): 1M context, text/image input, tools, and the original Flash's reasoning levels. $0.30/$1.20 per 1M input/output tokens; cached input is $0.006.
+- Grok 4.20 Non-Reasoning (`grok-4.20-non-reasoning`): text/image input and tools without thinking, using the existing Grok Chat Completions route.
+- Six OpenAI Private Preview models: `gpt-6.2-astra`, `gpt-6.2-sol`, `gpt-6-astra`, `gpt-6.1-sol`, `gpt-6.1-terra`, and `gpt-6-luna`. All use Vertex's OpenAI publisher Responses endpoint, with 1,050,000 combined context and 128,000 max output tokens. Costs are estimates from OpenAI's public Standard API rates; Vertex billing uses the customer's Marketplace private offer.
+- Catalog and GPT Responses regression coverage for routing, reasoning effort, payload hooks, stateless encrypted tool replay, and Muse compatibility.
+
+### Changed
+- GPT Responses requests omit unsupported reasoning summaries and request encrypted reasoning at every thinking level. Terra and Luna can disable reasoning with `none`; Astra and Sol use the provider default at `off`.
+- Gemini streaming honors `costRegional` when supplied, including Neon's non-global rates.
+- The registry now contains 58 models.
+
 ## [1.3.0] - 2026-11-15
 
 ### Added

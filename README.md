@@ -11,22 +11,22 @@ export GOOGLE_CLOUD_PROJECT=your-project-id
 export GOOGLE_APPLICATION_CREDENTIALS=/path/to/key.json
 ```
 
-Set your GCP project and credentials. Vertex AI models (Gemini, Claude, Grok, Meta Muse and Llama, DeepSeek, Mistral, and others) appear in pi's model selector, billed through your GCP project.
+Set your GCP project and credentials. Vertex AI models (Gemini, Claude, OpenAI GPT, Grok, Meta Muse and Llama, DeepSeek, Mistral, and others) appear in pi's model selector, billed through your GCP project.
 
 ## Features
 
-- **49 models** across 4 categories:
-  - **Gemini** (14): 4 Hydrogen, 4 Carbon, 4 Argon, 3.8 Flash, 3.7 Flash, 3.6 Flash, 3.5 Flash, 3.5 Flash-Lite, 3.1 Pro, 3.1 Flash-Lite, 3 Flash, 2.5 Pro, 2.5 Flash, 2.5 Flash-Lite
+- **58 models** across 4 categories:
+  - **Gemini** (15): 4 Neon, 4 Hydrogen, 4 Carbon, 4 Argon, 3.8 Flash, 3.7 Flash, 3.6 Flash, 3.5 Flash, 3.5 Flash-Lite, 3.1 Pro, 3.1 Flash-Lite, 3 Flash, 2.5 Pro, 2.5 Flash, 2.5 Flash-Lite
   - **Claude** (18): Fable 5.2, Opus 5.5, Sonnet 5.5, Haiku 5.5, Fable 5.1, Opus 5, Sonnet 5, Fable 5, Opus 4.8, Opus 4.7, Opus 4.6, Sonnet 4.6, Opus/Sonnet/Haiku 4.5, Opus 4.1, Opus 4, Sonnet 4
   - **Meta** (5): Muse Wonder 1.0, Muse Spark 1.3, Muse Ember 1.0, Llama 4 Maverick, Llama 4 Scout
-  - **Other MaaS** (10): Grok 4.7, Grok 4.6, Grok 4.3, Grok 4.20, DeepSeek V4.1 Flash, Mistral (4), OpenAI GPT-OSS 120B, Gemma 4, GLM 5.2
+  - **Other MaaS** (20): OpenAI GPT-6 (6), Grok (5, including 4.20 Non-Reasoning), DeepSeek V4.1 Flash and Flash 1017, Mistral (4), OpenAI GPT-OSS 120B, Gemma 4, GLM 5.2
 
 - **Unified streaming**: Single provider, multiple model families
 - **Full tool calling support**: All models with multi-turn tool use and proper tool result handling
-- **Thinking/reasoning**: Gemini 3/4 thinking levels (including XHIGH on Gemini 4 Hydrogen), Gemini 2.5 thinking budgets, per-model reasoning effort for Claude, Muse, and DeepSeek, thought signature preservation
+- **Thinking/reasoning**: Gemini 3/4 thinking levels (including XHIGH on Gemini 4 Neon and Hydrogen), Gemini 2.5 thinking budgets, per-model reasoning effort for Claude, OpenAI GPT, Muse, and DeepSeek, thought signature preservation
 - **Automatic auth**: Uses Google Application Default Credentials
 - **Region awareness**: Global endpoints where supported, regional where required
-- **Pricing tracking**: Built-in cost per token for all models (including thinking tokens and regional endpoint premiums)
+- **Pricing tracking**: Token cost tracking includes thinking tokens and supported regional premiums. GPT-6 rates are public-API estimates, not Vertex private-offer prices.
 
 ## Installation
 
@@ -92,15 +92,17 @@ pi --provider vertex --model claude-fable-5-2
 pi --provider vertex --model claude-haiku-5-5
 pi --provider vertex --model grok-4.7
 pi --provider vertex --model glm-5.2
+pi --provider vertex --model gemini-4-neon
 pi --provider vertex --model gemini-4-hydrogen
 pi --provider vertex --model gemini-4-argon
 pi --provider vertex --model gemini-3.8-flash
 pi --provider vertex --model muse-wonder-1.0
 pi --provider vertex --model llama-4-maverick
-pi --provider vertex --model deepseek-v4.1-flash
+pi --provider vertex --model deepseek-v4.1-flash-1017
+pi --provider vertex --model gpt-6.2-sol
 
 # With options
-pi --provider vertex --model gemini-4-hydrogen --thinking xhigh
+pi --provider vertex --model gemini-4-neon --thinking xhigh
 ```
 
 ### Shell alias (recommended)
@@ -127,6 +129,7 @@ alias pil="GOOGLE_CLOUD_PROJECT=your-project pi --provider vertex --model llama-
 
 | Model | Context | Max Tokens | Input | Reasoning | Price (in/out) |
 |-------|---------|------------|-------|-----------|----------------|
+| gemini-4-neon | 1M | 65,536 | text, image | ✅ | $3.00/$15.00 |
 | gemini-4-hydrogen | 1M | 65,536 | text, image | ✅ | $1.50/$7.50 |
 | gemini-4-carbon | 1M | 65,536 | text, image | ✅ | $2.00/$10.00 |
 | gemini-4-argon | 1M | 65,536 | text, image | ✅ | $2.00/$10.00 |
@@ -144,7 +147,9 @@ alias pil="GOOGLE_CLOUD_PROJECT=your-project pi --provider vertex --model llama-
 
 `gemini-4-argon` and `gemini-4-carbon` use introductory pricing of $2.00/$10.00 per 1M tokens (cached input $0.10) through 2026-11-30, rising to $4.00/$20.00 after. Argon supports "long decode" up to 1M output tokens; this extension uses the default 65,536 synchronous limit. `gemini-4-carbon` is a Frontier Model available only to verified enterprise customers.
 
-`gemini-4-hydrogen` is a short-term release: Google retires it with 45 days' notice. Its 1M token limit covers input and output together. It is the only Gemini model that accepts the `xhigh` thinking level.
+[`gemini-4-neon`](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/gemini/4-neon) is a Frontier Model with a unified 1M input/output limit. This extension uses the 65,536-token foreground segment limit, not long decode. Global input/output prices are $3.00/$15.00 per 1M tokens, with $0.15 cached input; non-global prices are $3.30/$16.50, with $0.165 cached input. Cost tracking uses the endpoint's rates.
+
+`gemini-4-hydrogen` is a short-term release: Google retires it with 45 days' notice. Its 1M token limit covers input and output together. Neon and Hydrogen accept the `xhigh` thinking level.
 
 Gemini 4 models reject the MINIMAL thinking level, so pi does not offer `minimal` for them.
 
@@ -202,15 +207,29 @@ The Muse models are in Preview. They run only on the global endpoint and only th
 | mistral-ocr | 30 pages | mistralai | $0.0005/page | global |
 | codestral-2 | 128K | mistralai | $0.30/$0.90 | global |
 | deepseek-v4.1-flash | 1M | deepseek-ai | $0.30/$1.20 | global |
+| deepseek-v4.1-flash-1017 | 1M | deepseek-ai | $0.30/$1.20 | global |
+| gpt-6.2-astra | 1,050K | openai | $8.00/$40.00 (estimate) | global |
+| gpt-6.2-sol | 1,050K | openai | $2.00/$10.00 (estimate) | global |
+| gpt-6-astra | 1,050K | openai | $10.00/$50.00 (estimate) | global |
+| gpt-6.1-sol | 1,050K | openai | $2.00/$10.00 (estimate) | global |
+| gpt-6.1-terra | 1,050K | openai | $1.00/$5.00 (estimate) | global |
+| gpt-6-luna | 1,050K | openai | $0.10/$0.50 (estimate) | global |
 | gpt-oss-120b | 131K | openai | $0.09/$0.36 | global |
 | glm-5.2 | 1M | zai-org | $1.40/$4.40 | global |
 | grok-4.7 | 524K | xai | $2.00/$6.00 | global |
 | grok-4.6 | 524K | xai | $2.00/$6.00 | global |
 | grok-4.3 | 1M | xai | $1.25/$2.50 | global |
 | grok-4.20-reasoning | 1M | xai | $1.25/$2.50 | global |
+| grok-4.20-non-reasoning | 1M | xai | $1.25/$2.50 | global |
 | gemma-4-26b-a4b-it | 262K | google | $0.15/$0.60 | global |
 
-`deepseek-v4.1-flash` accepts text and image input. It thinks only when a reasoning effort is set (`minimal` to `high`, or `max`); at thinking level `off` it answers without thinking.
+`deepseek-v4.1-flash` and `deepseek-v4.1-flash-1017` accept text and image input. They think only when a reasoning effort is set (`minimal` to `high`, or `max`); at thinking level `off` they answer without thinking. Flash 1017 cached input costs $0.006 per 1M tokens, compared with $0.03 for the original Flash.
+
+[OpenAI GPT-6 models](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/partner-models/openai) require Private Preview access, a Marketplace private offer, and Model Garden enablement with the Advanced AI Safety Addendum. They use the publisher Responses API, not Chat Completions. They accept text and images, support tools, and have a 1,050,000-token combined context (922,000 max input, 128,000 max output). Use `GOOGLE_CLOUD_LOCATION=global`.
+
+GPT-6 reasoning levels are `low`, `medium`, `high`, `xhigh`, and `max`. At `off`, Astra and Sol use the model default; Terra and Luna send `none` to disable reasoning. Requests omit reasoning summaries and preserve encrypted reasoning for tool replay. `store: false` makes requests stateless; it does **not** enable Zero Data Retention, which requires separate project approval.
+
+**GPT-6 cost estimates:** Google does not list these models on its public partner-pricing page. Displayed costs use [OpenAI's public Standard API model rates](https://developers.openai.com/api/docs/models), at up to 272K input tokens. Your Vertex private-offer prices can differ. Long-context surcharges and explicit cache-write charges are not tracked.
 
 **Retired:** Google shut down these open model endpoints on 2026-10-21, and they have been removed: `deepseek-v3.2`, `deepseek-v3.1`, `deepseek-r1`, `deepseek-ocr`, `qwen3-235b`, `qwen3-next-instruct`, `qwen3-next-thinking`, `qwen3-coder`, `gpt-oss-20b`, `kimi-k2-thinking`, `minimax-m2`, `glm-5`, `glm-4.7`, and `llama-3.3-70b`. `grok-4.1-fast-reasoning` was shut down on 2026-08-20 and has also been removed.
 

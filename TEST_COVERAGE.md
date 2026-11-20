@@ -1,10 +1,23 @@
 # Test Coverage
 
 ## Current Status
-- Automated tests: `npm test` runs `tests/first-byte-timeout-check.mjs`. It covers a dead stream, a slow-starting stream, and keepalive stripping on the Chat Completions URL. Since v1.3.0 it also covers a dead stream on the publisher Responses API URL (Muse). Against the v1.2.7 filter, that new case hangs instead of failing fast.
-- Lint/type checks: `npm run check` is still a no-op placeholder. `tsc --noEmit` (TypeScript 5) passes clean as of v1.3.0.
+- Automated tests: `npm test` runs two files. `tests/first-byte-timeout-check.mjs` covers a dead stream, a slow-starting stream, and keepalive stripping on Chat Completions, plus dead streams on Meta and OpenAI publisher Responses URLs. `tests/model-catalog-check.mjs` checks new model metadata, unique IDs, supported thinking levels, GPT Responses routing and payload hooks, encrypted tool replay, and unchanged Muse requests. Catalog/request tests use synthetic SSE and stubbed authentication; they make no network requests.
+- Lint/type checks: `npm run check` remains a no-op. `bunx --package typescript@5.9.3 tsc --noEmit` passes for v1.4.0.
 
 ## Manual Verification
+
+### v1.4.0 additions (2026-11-20)
+- The registry loads 58 models with unique IDs. Pi 0.99.1's `-ne -e ./index.ts --list-models` shows all nine added IDs.
+- Live two-turn tool round trips through `streamVertex` passed on the global endpoint. Each model called `lookup_probe`, received its result, and returned the marker:
+  - `gemini-4-neon`: `xhigh` and unsupported `minimal` (floored to LOW).
+  - `deepseek-v4.1-flash-1017`: off and `max`.
+  - `grok-4.20-non-reasoning`: off.
+  - Regression: `muse-ember-1.0` at `minimal`.
+- Neon on the `us` endpoint returned `NEON_US_OK`. Its reported usage cost matched the regional $3.30/$16.50 rates exactly.
+- Pi end-to-end, with explicit `-e ./index.ts`, `--no-session`, and no tools: Neon at `xhigh` returned `NEON_PI_OK`; DeepSeek 1017 at `max` returned `DEEPSEEK_PI_OK`; Grok Non-Reasoning returned `GROK_PI_OK`.
+- Direct API probes confirmed DeepSeek 1017 accepts `minimal` and `max`, and rejects `xhigh` and `none` with HTTP 400.
+
+### Earlier releases
 - Claude 4.6 streaming verified via Anthropic Vertex SDK.
 - Mid-session model switching (tool call replay) verified interactively in pi.
 - Registry sanity checks verified locally for `claude-opus-4-8` and `grok-4.3` after model additions.
@@ -26,9 +39,10 @@
 - Direct API probes confirmed the reasoning effort values each model accepts. Muse Wonder and Spark accept minimal..xhigh, and Muse Ember adds max; all three reject `none`. DeepSeek V4.1 Flash accepts minimal/low/medium/high/max and rejects `xhigh` and `none`. All 16 removed ids return HTTP 404.
 
 ## Gaps / Next Steps
+- **No OpenAI GPT-6 live request succeeded.** Global publisher Responses probes returned HTTP 429 for `gpt-6.2-astra` and `gpt-6.2-sol`, and HTTP 404 (not found or no project access) for `gpt-6-astra`, `gpt-6.1-sol`, `gpt-6.1-terra`, and `gpt-6-luna`. Routing, payload compatibility, and encrypted replay are verified with synthetic responses, not live inference. Limits come from Google's model pages; displayed cost estimates come from OpenAI's public API model pages, not a Vertex private offer.
 - **No live request has succeeded against `claude-fable-5-2`, `claude-haiku-5-5`, or `grok-4.7`.** All three return HTTP 404 ("not found or your project does not have access") because they are not enabled in the test project's Model Garden. Their API ids, limits, and prices come from the Google Cloud model pages and the pricing page.
 - No live request has been made against `gemini-3.7-flash`, `gemini-3.6-flash`, `gemini-3.5-flash-lite`, `claude-opus-5-5`, `claude-fable-5-1`, `claude-opus-5`, or `claude-sonnet-5`.
 - Promotion of `gemini-3.1-flash-lite` off its `-preview` API id is likewise unverified against a live endpoint.
 - Add automated integration tests for Anthropic Vertex streaming and tool replay.
 - Add unit tests for message normalization and replay sequencing.
-- Add a catalog regression test so retired model ids cannot silently linger in the registry again.
+- Extend the catalog regression test to check retired model IDs.

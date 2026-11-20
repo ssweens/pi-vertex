@@ -4,7 +4,7 @@
  * Pricing: https://cloud.google.com/vertex-ai/generative-ai/pricing
  * All prices per 1M tokens (standard tier, <= 200K input tokens)
  * Verified against the Vertex AI model catalog on 2026-10-13; Gemini 4 entries
- * re-verified against the Gemini Enterprise Agent Platform catalog on 2026-11-15.
+ * re-verified against the Gemini Enterprise Agent Platform catalog on 2026-11-20.
  */
 
 import type { ThinkingLevelMap } from "@earendil-works/pi-ai";
@@ -19,8 +19,37 @@ export const GEMINI_MODELS: VertexModelConfig[] = [
   // 65536 is the per-segment streaming limit, consistent with the rest of the catalog.
   // Implicit caching only; durable caching is on by default.
 
+  // GA 2026-11-18, Google Frontier Model. LOW/MEDIUM/HIGH (default)/XHIGH.
+  // Single-segment output cap on GenerateContent v1; input and output share 1M.
+  {
+    id: "gemini-4-neon",
+    name: "Gemini 4 Neon",
+    apiId: "gemini-4-neon",
+    publisher: "google",
+    endpointType: "gemini",
+    contextWindow: 1048576,
+    maxTokens: 65536,
+    input: ["text", "image"],
+    reasoning: true,
+    tools: true,
+    cost: {
+      input: 3.00,
+      output: 15.00,
+      cacheRead: 0.15,
+      cacheWrite: 0,
+    },
+    costRegional: {
+      input: 3.30,
+      output: 16.50,
+      cacheRead: 0.165,
+      cacheWrite: 0,
+    },
+    region: "global",
+    thinkingLevelMap: { ...GEMINI_4_THINKING, xhigh: "xhigh" },
+  },
+
   // GA 2026-11-12, short-term release (45-day retirement notice). Thinking levels
-  // LOW/MEDIUM/HIGH (default)/XHIGH — the only Gemini model that accepts XHIGH.
+  // LOW/MEDIUM/HIGH (default)/XHIGH.
   // Cache writes ($1.875/1M) bill from 2027-01-12; Gemini streams report no
   // cache-write tokens, so cacheWrite stays 0.
   {

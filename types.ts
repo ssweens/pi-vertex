@@ -37,7 +37,7 @@ export type EndpointType = "gemini" | "maas";
 
 /**
  * Wire API for non-Anthropic MaaS models. Most use the OpenAI-compatible Chat
- * Completions endpoint (`/endpoints/openapi`); some publishers (Meta Muse) only
+ * Completions endpoint (`/endpoints/openapi`); Meta Muse and OpenAI GPT only
  * serve the OpenAI-compatible Responses API (`/publishers/{publisher}/v1/responses`).
  */
 export type MaasApi = "chat-completions" | "responses";

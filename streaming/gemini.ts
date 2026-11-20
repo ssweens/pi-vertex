@@ -103,6 +103,7 @@ export function streamGemini(
       // Priority: config file > env var > model region > default
       const location = resolveLocation(model.region);
       const auth = getAuthConfig(location);
+      const cost = auth.location !== "global" && model.costRegional ? model.costRegional : model.cost;
       const { GoogleGenAI, FinishReason, ThinkingLevel } = await import("@google/genai");
       const thinkingLevelByEffort = {
         minimal: ThinkingLevel.MINIMAL,
@@ -143,7 +144,7 @@ export function streamGemini(
       // Add thinking configuration (matches pi-mono's buildParams logic).
       if (model.reasoning) {
         if (options?.reasoning) {
-          // XHIGH goes only to models that declare it (Gemini 4 Hydrogen); every
+          // XHIGH goes only to models that declare it (Neon and Hydrogen); every
           // other Gemini model answers XHIGH with HTTP 400, so it caps at HIGH.
           const supportsXhigh = model.thinkingLevelMap?.xhigh != null;
           const effort = options.reasoning === "xhigh" || options.reasoning === "max" ? "high" : options.reasoning;
@@ -319,7 +320,7 @@ export function streamGemini(
             totalTokens: meta.totalTokenCount || 0,
             cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 },
           };
-          calculateCost(model.cost.input, model.cost.output, model.cost.cacheRead, model.cost.cacheWrite, output.usage);
+          calculateCost(cost.input, cost.output, cost.cacheRead, cost.cacheWrite, output.usage);
         }
       }
 

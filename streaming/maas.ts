@@ -358,7 +358,7 @@ function chatCompletionsModel(model: VertexModelConfig, baseUrl: string): Model<
 /**
  * Responses model on the publisher's OpenAI-compatible endpoint
  * (`/publishers/{publisher}/v1/responses`), addressed by bare model id.
- * pi-ai always sends `store: false`, which these endpoints require.
+ * pi-ai sends `store: false` for stateless replay (required by Muse).
  */
 function responsesModel(model: VertexModelConfig, baseUrl: string): Model<"openai-responses"> {
   return {
@@ -368,9 +368,9 @@ function responsesModel(model: VertexModelConfig, baseUrl: string): Model<"opena
     provider: "vertex",
     baseUrl: `${baseUrl}/publishers/${model.publisher}/v1`,
     reasoning: model.reasoning,
-    // Effort `none` is rejected; `off: null` makes pi-ai omit `reasoning` when no
-    // effort is requested, so the model runs at its default.
-    thinkingLevelMap: { ...model.thinkingLevelMap, off: null },
+    // Default to omitting effort at off; only models declaring an off mapping
+    // (GPT Terra/Luna accept `none`) override this.
+    thinkingLevelMap: { off: null, ...model.thinkingLevelMap },
     input: model.input,
     cost: model.cost,
     contextWindow: model.contextWindow,
@@ -410,6 +410,25 @@ export function streamMaaS(
         maxTokens: options?.maxTokens || model.maxTokens,
         temperature: options?.temperature,
       };
+
+      if (useResponses && model.publisher === "openai") {
+        const onPayload = innerOptions.onPayload;
+        innerOptions.onPayload = async (payload, requestModel) => {
+          const replacement = await onPayload?.(payload, requestModel);
+          const body = (replacement ?? payload) as {
+            reasoning?: { summary?: string };
+            include?: string[];
+          };
+          // Vertex's GPT preview does not support reasoning summaries. Keep
+          // encrypted reasoning available for stateless replay, even at off.
+          if (body.reasoning) delete body.reasoning.summary;
+          body.include ??= [];
+          if (!body.include.includes("reasoning.encrypted_content")) {
+            body.include.push("reasoning.encrypted_content");
+          }
+          return body;
+        };
+      }
 
       // Pi 0.99 moved per-API stream functions off the pi-ai root.
       // Pi's extension loader maps the compat entry at runtime.
