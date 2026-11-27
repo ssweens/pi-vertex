@@ -72,6 +72,12 @@ export default function (pi: ExtensionAPI) {
   if (config.googleApplicationCredentials && !process.env.GOOGLE_APPLICATION_CREDENTIALS) {
     process.env.GOOGLE_APPLICATION_CREDENTIALS = config.googleApplicationCredentials;
   }
+  if (config.googleCloudProject && !process.env.GOOGLE_CLOUD_PROJECT) {
+    process.env.GOOGLE_CLOUD_PROJECT = config.googleCloudProject;
+  }
+  if (config.googleCloudLocation && !process.env.GOOGLE_CLOUD_LOCATION) {
+    process.env.GOOGLE_CLOUD_LOCATION = config.googleCloudLocation;
+  }
 
   const projectId = resolveProjectId();
 
