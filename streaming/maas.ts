@@ -7,7 +7,7 @@
  */
 
 import type { VertexModelConfig, Context, StreamOptions } from "../types.js";
-import { getAuthConfig, buildBaseUrl, getAccessToken, resolveLocation } from "../auth.js";
+import { buildBaseUrl, getAccessToken, googleAuthFor, resolveVertexAuth } from "../auth.js";
 import {
   createAssistantMessageEventStream,
   type AssistantMessageEventStream,
@@ -50,8 +50,7 @@ async function streamAnthropic(
   options: StreamOptions | undefined,
   stream: ReturnType<typeof createAssistantMessageEventStream>,
 ): Promise<void> {
-  const location = resolveLocation(model.region);
-  const auth = getAuthConfig(location);
+  const auth = resolveVertexAuth(options, model.region);
   const { AnthropicVertex } = await import("@anthropic-ai/vertex-sdk");
 
   // Use regional pricing when the resolved endpoint is not the global one.
@@ -62,6 +61,7 @@ async function streamAnthropic(
   const client = new AnthropicVertex({
     projectId: auth.projectId,
     region: auth.location,
+    googleAuth: await googleAuthFor(auth),
   });
 
   // Build messages with Anthropic-compatible tool-use/tool-result sequencing.
@@ -400,9 +400,8 @@ export function streamMaaS(
       }
 
       // Non-Anthropic MaaS models: Vertex OpenAI-compatible endpoints via pi-ai.
-      const location = resolveLocation(model.region);
-      const auth = getAuthConfig(location);
-      const accessToken = await getAccessToken();
+      const auth = resolveVertexAuth(options, model.region);
+      const accessToken = await getAccessToken(auth);
       const baseUrl = buildBaseUrl(auth.projectId, auth.location);
       const innerOptions: SimpleStreamOptions = {
         ...options,

@@ -84,7 +84,6 @@ export interface VertexModelConfig {
 export interface AuthConfig {
   projectId: string;
   location: string;
-  credentials?: string;
 }
 
 export interface StreamOptions {
@@ -92,4 +91,8 @@ export interface StreamOptions {
   temperature?: number;
   reasoning?: ThinkingLevel;
   signal?: AbortSignal;
+  /** The provider's auth.json key as Pi resolved it; see `RequestAuth` in auth.ts. */
+  apiKey?: string;
+  /** The `env` of the provider's auth.json entry. */
+  env?: Record<string, string>;
 }

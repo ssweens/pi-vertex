@@ -1,10 +1,17 @@
 # Test Coverage
 
 ## Current Status
-- Automated tests: `npm test` runs two files. `tests/first-byte-timeout-check.mjs` covers a dead stream, a slow-starting stream, and keepalive stripping on Chat Completions, plus dead streams on Meta and OpenAI publisher Responses URLs. `tests/model-catalog-check.mjs` checks new model metadata, unique IDs, supported thinking levels, GPT Responses routing and payload hooks, encrypted tool replay, and unchanged Muse requests. Catalog/request tests use synthetic SSE and stubbed authentication; they make no network requests.
-- Lint/type checks: `npm run check` remains a no-op. `bunx --package typescript@5.9.3 tsc --noEmit` passes for v1.4.0.
+- Automated tests: `npm test` runs three files. `tests/auth-json-check.mjs` covers credentials from Pi's `auth.json`: the order in which the entry, the config file, the environment and the key's own project are used; the error messages; registration with an empty environment; that only the minted access token is sent on the wire; and that the Google SDK's credentials notice is dropped. `tests/first-byte-timeout-check.mjs` covers a dead stream, a slow-starting stream, and keepalive stripping on Chat Completions, plus dead streams on Meta and OpenAI publisher Responses URLs. `tests/model-catalog-check.mjs` checks new model metadata, unique IDs, supported thinking levels, GPT Responses routing and payload hooks, encrypted tool replay, and unchanged Muse requests. Catalog/request tests use synthetic SSE and stubbed authentication; they make no network requests.
+- Lint/type checks: `npm run check` remains a no-op. `bunx --package typescript@5.9.3 tsc --noEmit` passes for v1.5.0.
 
 ## Manual Verification
+
+### v1.5.0 credentials from auth.json (2026-11-27)
+All runs used Pi 1.6.1 with `-ne -e ./index.ts`, an empty environment (`env -i` with only `HOME`, `PATH`, `TERM`) and an empty agent folder.
+- With no `auth.json`, `--list-models vertex` shows no Vertex models and prints nothing else.
+- With one entry, `{"vertex": {"type": "api_key", "key": "!<command printing a service account key>", "env": {"GOOGLE_CLOUD_LOCATION": "global"}}}`, it shows all 58. The project came from the key.
+- Live requests with that entry returned the marker on each client: `gemini-3.5-flash-lite` (Google SDK), `claude-haiku-5-5` (Anthropic Vertex SDK) and `deepseek-v4.1-flash` (OpenAI-compatible endpoint). The Gemini output held only the marker, without the SDK's credentials notice.
+- Not caused by this release, and the same with v1.4.0 and environment variables: `gemini-2.5-flash-lite` returns HTTP 404 on the global endpoint for the test project, and `claude-haiku-4-5` returns HTTP 400 "adaptive thinking is not supported on this model".
 
 ### v1.4.0 additions (2026-11-20)
 - The registry loads 58 models with unique IDs. Pi 0.99.1's `-ne -e ./index.ts --list-models` shows all nine added IDs.

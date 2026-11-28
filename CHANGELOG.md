@@ -2,6 +2,19 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.5.0] - 2026-11-27
+
+### Added
+- Credentials from Pi's `auth.json`. The `key` of a `vertex` entry may hold a Google credentials file's contents, including through a `!command`, and its `env` may set `GOOGLE_CLOUD_PROJECT`, `GOOGLE_CLOUD_LOCATION` and `GOOGLE_APPLICATION_CREDENTIALS`. The entry takes priority over the config file and the environment. With a service account key and no project set anywhere, the key's `project_id` is used.
+- `tests/auth-json-check.mjs`: resolution order, error messages, registration with an empty environment, that only the access token is sent, and that the Google SDK's credentials notice stays out of Pi's output.
+
+### Changed
+- The provider always registers. Before, it registered only when a project and a credentials file were found in the config file or the environment as Pi started, so a host with no shell environment never offered Vertex models. Pi now decides availability: a `vertex` entry in `auth.json`, or `GOOGLE_CLOUD_PROJECT`.
+- `googleCloudProject` and `googleCloudLocation` in the config file make the provider available without the environment variables.
+- The two "Skipping" messages at startup are gone. A request with no project or no credentials fails with the ways to fix it.
+- Each request passes its credentials to the Gemini, Anthropic and OpenAI-compatible clients explicitly.
+- Exports: `resolveVertexAuth`, `googleAuthFor` and `inlineCredentials` replace `getAuthConfig`, `resolveLocation` and `hasAdcCredentials`; `getAccessToken` takes the resolved auth.
+
 ## [1.4.0] - 2026-11-20
 
 ### Added

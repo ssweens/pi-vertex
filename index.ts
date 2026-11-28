@@ -6,17 +6,25 @@
  * - Claude models (via OpenAI-compatible endpoint)
  * - All MaaS models (Llama, Mistral, DeepSeek, etc. via OpenAI-compatible endpoint)
  *
- * Configuration (resolution order: config file → env var):
+ * Configuration (resolution order: Pi auth.json entry → config file → env var):
  *
- *   Config file: ~/.pi/agent/config/pi-vertex.json
+ *   Pi's auth.json (~/.pi/agent/auth.json), entry "vertex":
  *     {
- *       "project": "my-gcp-project",
- *       "location": "us-central1",
- *       "credentialsFile": "/path/to/service-account.json"
+ *       "type": "api_key",
+ *       "key": "!cat /path/to/service-account.json",
+ *       "env": { "GOOGLE_CLOUD_LOCATION": "global" }
+ *     }
+ *     `key` is a Google credentials file's contents; a leading `!` runs a command and uses its output.
+ *
+ *   Config file: ~/.pi/agent/settings/pi-vertex.json
+ *     {
+ *       "googleCloudProject": "my-gcp-project",
+ *       "googleCloudLocation": "us-central1",
+ *       "googleApplicationCredentials": "/path/to/service-account.json"
  *     }
  *
  *   Env vars (fallback):
- *     GOOGLE_CLOUD_PROJECT or GCLOUD_PROJECT  (required)
+ *     GOOGLE_CLOUD_PROJECT or GCLOUD_PROJECT  (required unless auth.json or the key names the project)
  *     GOOGLE_CLOUD_LOCATION                   (optional, default: model region or us-central1)
  *     GOOGLE_APPLICATION_CREDENTIALS          (optional, for service account auth)
  *
@@ -34,8 +42,8 @@
 import type { ExtensionAPI, ProviderModelConfig } from "@earendil-works/pi-coding-agent";
 import type { Model, Api } from "@earendil-works/pi-ai";
 import { ALL_MODELS, getModelById } from "./models/index.js";
-import { hasAdcCredentials, resolveProjectId } from "./auth.js";
-import { loadConfig, getConfigPath } from "./config.js";
+import { resolveProjectId } from "./auth.js";
+import { loadConfig } from "./config.js";
 import { streamVertex } from "./streaming/index.js";
 import type { VertexModelConfig } from "./types.js";
 
@@ -79,32 +87,17 @@ export default function (pi: ExtensionAPI) {
     process.env.GOOGLE_CLOUD_LOCATION = config.googleCloudLocation;
   }
 
+  // Known now only from the config file or the environment. An auth.json entry is resolved by Pi per request.
   const projectId = resolveProjectId();
 
-  if (!projectId) {
-    console.log(
-      `[pi-vertex] Skipping: no project ID found.\n` +
-      `  Config file: set "project" in ${getConfigPath()}\n` +
-      `  Env var: export GOOGLE_CLOUD_PROJECT=your-project-id`
-    );
-    return;
-  }
-
-  if (!hasAdcCredentials()) {
-    console.log(
-      `[pi-vertex] Skipping: ADC credentials not found.\n` +
-      `  Run: gcloud auth application-default login\n` +
-      `  Or set "credentialsFile" in ${getConfigPath()}`
-    );
-    return;
-  }
-
-  // Register the provider
+  // Always register. Pi decides whether the provider is usable: with a `vertex` entry in auth.json it is, and Pi
+  // hands that entry's key and env to streamSimple; with no entry it is usable when GOOGLE_CLOUD_PROJECT is set.
+  // A host with no shell environment (a background service) therefore works from auth.json alone.
   pi.registerProvider("vertex", {
     // Use a placeholder baseUrl (actual URLs built per-request based on model region)
     baseUrl: "https://aiplatform.googleapis.com",
 
-    // Use explicit env var reference
+    // Without an auth.json entry, this makes the provider available exactly when the project is set.
     apiKey: "$GOOGLE_CLOUD_PROJECT",
 
     // API type varies by model
@@ -126,7 +119,7 @@ export default function (pi: ExtensionAPI) {
 
   // Show startup info as a widget that clears on first user input
   const vertexStartupLines = [
-    `   [pi-vertex] Initializing with project: ${projectId}`,
+    ...(projectId ? [`   [pi-vertex] Initializing with project: ${projectId}`] : []),
     `   [pi-vertex] Registered ${ALL_MODELS.length} models`,
   ];
   pi.on("session_start", async (_event, ctx) => {

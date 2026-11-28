@@ -74,7 +74,29 @@ For persistent settings, create `~/.pi/agent/settings/pi-vertex.json`:
 
 Config file values take priority over environment variables.
 
-### 4. Verify setup
+### 4. Pi's `auth.json` (optional)
+
+Credentials can also live in Pi's own credential file, `~/.pi/agent/auth.json`, under the provider id `vertex`. Nothing is needed in the shell environment, so this also works where Pi's models run inside a background service.
+
+```json
+{
+  "vertex": {
+    "type": "api_key",
+    "key": "!cat /path/to/service-account.json",
+    "env": {
+      "GOOGLE_CLOUD_LOCATION": "global"
+    }
+  }
+}
+```
+
+- `key` is the full contents of a Google credentials JSON file. As with any key in `auth.json`, a leading `!` runs a command and uses what it prints, so a secret manager can supply the key. Pi runs the command when the key is first needed and keeps the result until it exits. The key is used to sign in to Google; it is never sent to Vertex.
+- `env` may set `GOOGLE_CLOUD_PROJECT` and `GOOGLE_CLOUD_LOCATION`. With no project there, the config file and the environment are used, then the `project_id` inside a service account key.
+- The entry needs a `key`: Pi ignores an entry that has only `env`.
+
+Values from the `auth.json` entry take priority over the config file and the environment.
+
+### 5. Verify setup
 
 ```bash
 pi --provider vertex --model gemini-2.5-pro --version

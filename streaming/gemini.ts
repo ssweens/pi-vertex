@@ -9,7 +9,7 @@
  */
 
 import type { VertexModelConfig, Context, StreamOptions, AssistantMessage } from "../types.js";
-import { getAuthConfig, resolveLocation } from "../auth.js";
+import { resolveVertexAuth } from "../auth.js";
 import { sanitizeText, convertToGeminiMessages, convertToolsForGemini, retainThoughtSignature, calculateCost } from "../utils.js";
 import { createAssistantMessageEventStream, type AssistantMessageEventStream, type JsonObject } from "@earendil-works/pi-ai";
 
@@ -100,9 +100,8 @@ export function streamGemini(
     };
 
     try {
-      // Priority: config file > env var > model region > default
-      const location = resolveLocation(model.region);
-      const auth = getAuthConfig(location);
+      // Priority: Pi auth.json entry > config file > env var > model region
+      const auth = resolveVertexAuth(options, model.region);
       const cost = auth.location !== "global" && model.costRegional ? model.costRegional : model.cost;
       const { GoogleGenAI, FinishReason, ThinkingLevel } = await import("@google/genai");
       const thinkingLevelByEffort = {
@@ -113,12 +112,26 @@ export function streamGemini(
       };
 
       // Create client with explicit API version (matches pi-mono)
-      const client = new GoogleGenAI({
-        vertexai: true,
-        project: auth.projectId,
-        location: auth.location,
-        apiVersion: "v1",
-      });
+      // Given explicit credentials, the SDK's constructor prints a console.debug notice on every request, which
+      // would land in Pi's output. The constructor is synchronous, so that one line is dropped for its duration.
+      const debug = console.debug;
+      if (auth.googleAuthOptions.credentials) {
+        console.debug = (...args: unknown[]) => {
+          if (!String(args[0]).startsWith("The user provided Google Cloud credentials")) debug(...args);
+        };
+      }
+      let client;
+      try {
+        client = new GoogleGenAI({
+          vertexai: true,
+          project: auth.projectId,
+          location: auth.location,
+          apiVersion: "v1",
+          googleAuthOptions: auth.googleAuthOptions,
+        });
+      } finally {
+        console.debug = debug;
+      }
 
       // Convert messages with model ID for proper thinking/tool handling
       const contents = convertToGeminiMessages(context.messages, model.apiId);
