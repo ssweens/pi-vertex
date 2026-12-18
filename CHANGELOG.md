@@ -2,6 +2,27 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.6.0] - 2026-12-18
+
+### Added
+- Gemini Helium (`gemini-helium`): GA on 2026-12-18. It is a Google Frontier Model and a short-term release that succeeds Hydrogen. It has a 1M combined context and 65,536 output per segment. Thinking levels are `minimal` through `xhigh`; `high` is the default. The price is $1.50/$7.50 per 1M tokens, with $0.075 cached input. Non-global endpoints cost 10% more.
+- Muse Ember 1.1 (`muse-ember-1.1`): Preview since 2026-12-08, on Meta's Responses API. It accepts text and images and supports tools. Reasoning effort is `minimal` through `max`; `max` is the default. The price is $0.07/$0.35 per 1M tokens, with $0.002 cached input, at any input length.
+- GPT 6.3 Astra (`gpt-6.3-astra`): GA, on the OpenAI publisher Responses API. Limits, reasoning levels and price ($8/$40) are the same as GPT 6.2 Astra.
+- Non-global prices for Gemini Hydrogen, Carbon, Argon, 3.8/3.7/3.6 Flash, 3.5 Flash, 3.5 Flash-Lite and 3.1 Flash-Lite. Cost tracking already used `costRegional` when it was set.
+- Catalog test: new and removed IDs, and current prices. A request-shape test for Gemini checks Helium's thinking levels at `minimal`, at `xhigh` and with no effort, checks that no thinking budget is sent, and checks cross-provider tool-call replay to Helium.
+
+### Changed
+- Every Gemini model now uses thinking levels. Before, the thinking mode was chosen from the model ID: IDs starting with `gemini-3` or `gemini-4` got levels, and all others got thinking budgets. `gemini-helium` matches neither prefix, so it would have been sent a budget, which it rejects with HTTP 400. The budget path served only Gemini 2.5, which is removed.
+- Every Gemini tool call without a signature is now sent with the `skip_thought_signature_validator` escape hatch. Images in tool results always go inside the function response. Both choices also used to depend on the model ID prefix.
+- Gemini 4 Argon and Carbon cost $4.00/$20.00 per 1M tokens, with $0.20 cached input. Their introductory pricing ended on 2026-11-30.
+- Gemini 3.8, 3.7 and 3.6 Flash show the standard rate that applies from 2027-01-01: $1.50/$7.50, with $0.15 cached input. Until 2026-12-31, a 50% credit-back promotion halves it.
+- GPT-6 prices are now Google's published partner prices, not estimates. They were already the same numbers.
+- The registry now contains 54 models.
+
+### Removed
+- `gemini-2.5-pro`, `gemini-2.5-flash` and `gemini-2.5-flash-lite`: shut down on 2026-10-20. Each returns HTTP 404 on the global, `us-central1` and `us` endpoints.
+- `claude-sonnet-4-5`, `claude-opus-4-1`, `claude-opus-4` and `claude-sonnet-4`: each returns HTTP 404 on the global endpoint with its exact API ID. None of them appears any longer in Google's partner model list, Model Garden publisher list or partner pricing page.
+
 ## [1.5.0] - 2026-11-27
 
 ### Added

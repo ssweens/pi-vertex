@@ -4,7 +4,7 @@
  * Aligned with pi-mono's google-vertex.ts for consistent handling of:
  * - Thinking content (thought blocks with signatures)
  * - Tool calls with unique IDs and deduplication
- * - Thinking configuration (levels for Gemini 3/4, budgets for Gemini 2.5)
+ * - Thinking configuration (thinking levels for every catalog model)
  * - Usage tracking including thinking tokens
  */
 
@@ -18,7 +18,6 @@ let toolCallCounter = 0;
 
 interface GeminiThinkingConfig {
   includeThoughts?: boolean;
-  thinkingBudget?: number;
   thinkingLevel?: string;
 }
 
@@ -32,15 +31,6 @@ function isGemini38FlashModel(modelId: string): boolean {
 
 function isGemini4Model(modelId: string): boolean {
   return modelId.toLowerCase().startsWith("gemini-4");
-}
-
-function isGemini25ProModel(modelId: string): boolean {
-  return /gemini-2\.5-pro/.test(modelId.toLowerCase());
-}
-
-// Gemini 3 and 4 models are configured with thinking levels; Gemini 2.5 uses budgets.
-function usesThinkingLevels(apiId: string): boolean {
-  return apiId.startsWith("gemini-3") || apiId.startsWith("gemini-4");
 }
 
 function getGeminiThinkingLevel(
@@ -154,47 +144,22 @@ export function streamGemini(
         config.tools = convertToolsForGemini(context.tools);
       }
 
-      // Add thinking configuration (matches pi-mono's buildParams logic).
-      if (model.reasoning) {
-        if (options?.reasoning) {
-          // XHIGH goes only to models that declare it (Neon and Hydrogen); every
-          // other Gemini model answers XHIGH with HTTP 400, so it caps at HIGH.
-          const supportsXhigh = model.thinkingLevelMap?.xhigh != null;
-          const effort = options.reasoning === "xhigh" || options.reasoning === "max" ? "high" : options.reasoning;
-          const usesLevels = usesThinkingLevels(model.apiId);
-          const thinkingConfig: GeminiThinkingConfig = { includeThoughts: true };
-
-          if (usesLevels) {
-            thinkingConfig.thinkingLevel = supportsXhigh && options.reasoning === "xhigh"
-              // @google/genai's ThinkingLevel enum predates XHIGH; the SDK forwards the string.
-              ? "XHIGH"
-              : getGeminiThinkingLevel(effort, model.apiId, ThinkingLevel, thinkingLevelByEffort);
-          } else {
-            // Gemini 2.5 models use thinking budgets (token counts)
-            const budgets: Record<string, number> = {
-              minimal: 128,
-              low: 2048,
-              medium: 8192,
-              high: model.apiId.includes("2.5-pro") ? 32768 : 24576,
-            };
-            thinkingConfig.thinkingBudget = budgets[effort] ?? 8192;
-          }
-
-          config.thinkingConfig = thinkingConfig;
-        } else {
-          // If no reasoning level is specified:
-          // - For Gemini 3.x/3.5/4 models, omit thinkingConfig entirely so Vertex AI uses
-          //   the model's native default level (e.g. MEDIUM for 3.5, HIGH for others).
-          // - For Gemini 2.5 models, apply a healthy thinking budget floor (thinking is
-          //   disabled by default on 2.5).
-          const usesLevels = usesThinkingLevels(model.apiId);
-          if (!usesLevels) {
-            config.thinkingConfig = {
-              includeThoughts: true,
-              thinkingBudget: model.apiId.includes("2.5-pro") ? 2048 : 1024,
-            };
-          }
-        }
+      // Thinking levels for every catalog Gemini model; budgets get HTTP 400 on
+      // Helium and were only needed by the retired Gemini 2.5 family. With no
+      // effort, thinkingConfig is omitted so the model uses its native default level.
+      if (model.reasoning && options?.reasoning) {
+        // XHIGH goes only to models that declare it (Helium, Neon and Hydrogen); every
+        // other Gemini model answers XHIGH with HTTP 400, so it caps at HIGH.
+        const supportsXhigh = model.thinkingLevelMap?.xhigh != null;
+        const effort = options.reasoning === "xhigh" || options.reasoning === "max" ? "high" : options.reasoning;
+        const thinkingConfig: GeminiThinkingConfig = {
+          includeThoughts: true,
+          thinkingLevel: supportsXhigh && options.reasoning === "xhigh"
+            // @google/genai's ThinkingLevel enum predates XHIGH; the SDK forwards the string.
+            ? "XHIGH"
+            : getGeminiThinkingLevel(effort, model.apiId, ThinkingLevel, thinkingLevelByEffort),
+        };
+        config.thinkingConfig = thinkingConfig;
       }
 
       // Pass abort signal to SDK for in-flight cancellation

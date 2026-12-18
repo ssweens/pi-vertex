@@ -329,7 +329,7 @@ export const CLAUDE_MODELS: VertexModelConfig[] = [
     region: "global",
   },
 
-  // Claude 4.5 series
+  // Claude 4.5 series (Opus 4.5 is marked deprecated on Vertex as of 2026-12-18)
   {
     id: "claude-opus-4-5",
     name: "Claude Opus 4.5",
@@ -352,31 +352,6 @@ export const CLAUDE_MODELS: VertexModelConfig[] = [
       output: 27.50,
       cacheRead: 0.55,
       cacheWrite: 6.875,
-    },
-    region: "global",
-  },
-  {
-    id: "claude-sonnet-4-5",
-    name: "Claude Sonnet 4.5",
-    apiId: "claude-sonnet-4-5@20250929",
-    publisher: "anthropic",
-    endpointType: "maas",
-    contextWindow: 200000,
-    maxTokens: 64000,
-    input: ["text", "image"],
-    reasoning: true,
-    tools: true,
-    cost: {
-      input: 3.00,
-      output: 15.00,
-      cacheRead: 0.30,
-      cacheWrite: 3.75,
-    },
-    costRegional: {
-      input: 3.30,
-      output: 16.50,
-      cacheRead: 0.33,
-      cacheWrite: 4.125,
     },
     region: "global",
   },
@@ -406,66 +381,7 @@ export const CLAUDE_MODELS: VertexModelConfig[] = [
     region: "global",
   },
 
-  // Claude 4.1 series
-  {
-    id: "claude-opus-4-1",
-    name: "Claude Opus 4.1",
-    apiId: "claude-opus-4-1@20250805",
-    publisher: "anthropic",
-    endpointType: "maas",
-    contextWindow: 200000,
-    maxTokens: 32000,
-    input: ["text", "image"],
-    reasoning: true,
-    tools: true,
-    cost: {
-      input: 15.00,
-      output: 75.00,
-      cacheRead: 1.50,
-      cacheWrite: 18.75,
-    },
-    region: "global",
-  },
-
-  // Claude 4.0 series
-  {
-    id: "claude-opus-4",
-    name: "Claude Opus 4",
-    apiId: "claude-opus-4@20250514",
-    publisher: "anthropic",
-    endpointType: "maas",
-    contextWindow: 200000,
-    maxTokens: 32000,
-    input: ["text", "image"],
-    reasoning: true,
-    tools: true,
-    cost: {
-      input: 15.00,
-      output: 75.00,
-      cacheRead: 1.50,
-      cacheWrite: 18.75,
-    },
-    region: "global",
-  },
-  {
-    id: "claude-sonnet-4",
-    name: "Claude Sonnet 4",
-    apiId: "claude-sonnet-4@20250514",
-    publisher: "anthropic",
-    endpointType: "maas",
-    contextWindow: 200000,
-    maxTokens: 64000,
-    input: ["text", "image"],
-    reasoning: true,
-    tools: true,
-    cost: {
-      input: 3.00,
-      output: 15.00,
-      cacheRead: 0.30,
-      cacheWrite: 3.75,
-    },
-    region: "global",
-  },
-
-  // Claude 3.5 Sonnet v2 was shut down on Vertex on 2026-02-19.
+  // Removed: Claude 3.5 Sonnet v2 (shut down on Vertex 2026-02-19), and Claude Sonnet 4.5,
+  // Opus 4.1, Opus 4 and Sonnet 4 (HTTP 404 on global; gone from Google's partner
+  // model list, Model Garden publisher list, and pricing page as of 2026-12-18).
 ];

@@ -1,8 +1,10 @@
 /**
  * MaaS (Model-as-a-Service) open and partner model definitions for Vertex AI
- * Source: https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/maas/use-open-models
+ * Sources: https://docs.cloud.google.com/gemini/platform/models/maas/use-open-models
+ *          https://docs.cloud.google.com/gemini/platform/models/partner-models/use-partner-models
  * Pricing: https://cloud.google.com/model-garden/partner-models/pricing
  * All prices per 1M tokens (<= 200K input tokens where pricing is tiered)
+ * Re-verified against the model lists and pricing page on 2026-12-18.
  *
  * Retired and removed: the open model endpoints Google shut down on 2026-10-21
  * (DeepSeek V3.2/V3.1/R1/OCR, GLM 5/4.7, gpt-oss-20b, Kimi K2 Thinking,
@@ -117,7 +119,8 @@ export const MAAS_MODELS: VertexModelConfig[] = [
   // global endpoint (no chat completions, no `store: true`). Input and output
   // share the 1,048,576-token context; maxTokens is a default that leaves room
   // for input. Reasoning effort minimal..xhigh (Ember also max); `none` is
-  // rejected, so "off" sends no effort and the model uses its default.
+  // rejected, so "off" sends no effort and the model uses its default
+  // (`max` on Ember 1.1).
   {
     id: "muse-wonder-1.0",
     name: "Muse Wonder 1.0",
@@ -159,6 +162,28 @@ export const MAAS_MODELS: VertexModelConfig[] = [
     },
     region: "global",
     thinkingLevelMap: { xhigh: "xhigh" },
+  },
+  // Preview 2026-12-08. Up to 524,288 output tokens; flat price at any input length.
+  {
+    id: "muse-ember-1.1",
+    name: "Muse Ember 1.1",
+    apiId: "muse-ember-1.1",
+    publisher: "meta",
+    endpointType: "maas",
+    maasApi: "responses",
+    contextWindow: 1048576,
+    maxTokens: 128000,
+    input: ["text", "image"],
+    reasoning: true,
+    tools: true,
+    cost: {
+      input: 0.07,
+      output: 0.35,
+      cacheRead: 0.002,
+      cacheWrite: 0,
+    },
+    region: "global",
+    thinkingLevelMap: { xhigh: "xhigh", max: "max" },
   },
   {
     id: "muse-ember-1.0",
@@ -347,12 +372,33 @@ export const MAAS_MODELS: VertexModelConfig[] = [
     thinkingLevelMap: { max: "max" },
   },
 
-  // --- OpenAI GPT (Private Preview) ---
-  // Responses API only, stateless with encrypted reasoning replay.
-  // Prices below are estimates from OpenAI's public Standard API model pages:
-  // https://developers.openai.com/api/docs/models (<= 272K input tokens).
-  // Vertex billing is governed by the customer's Marketplace private offer;
-  // Google does not publish GPT-6 rates on its partner-model pricing page.
+  // --- OpenAI GPT ---
+  // Responses API only, stateless with encrypted reasoning replay. GA: 6.3 Astra,
+  // 6.2 Astra, 6.2 Sol, 6.1 Terra, 6.0 Luna; Preview: 6.0 Astra, 6.1 Sol.
+  // Access needs a Marketplace offer for the project. Prices are Google's partner
+  // pricing (<= 272K input tokens; above that input and cache double, output is 1.5x).
+  // Astra and Sol reject effort `none`, so "off" sends no effort.
+  {
+    id: "gpt-6.3-astra",
+    name: "GPT 6.3 Astra",
+    apiId: "gpt-6.3-astra",
+    publisher: "openai",
+    endpointType: "maas",
+    maasApi: "responses",
+    contextWindow: 1050000,
+    maxTokens: 128000,
+    input: ["text", "image"],
+    reasoning: true,
+    tools: true,
+    cost: {
+      input: 8.00,
+      output: 40.00,
+      cacheRead: 0.40,
+      cacheWrite: 0,
+    },
+    region: "global",
+    thinkingLevelMap: { minimal: null, xhigh: "xhigh", max: "max" },
+  },
   {
     id: "gpt-6.2-astra",
     name: "GPT 6.2 Astra",

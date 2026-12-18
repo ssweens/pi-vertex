@@ -61,28 +61,16 @@ type GeminiContent = {
   parts: Array<Record<string, unknown>>;
 };
 
-function getGeminiMajorVersion(modelId: string): number | undefined {
-  const match = modelId.toLowerCase().match(/^gemini(?:-live)?-(\d+)/);
-  return match ? Number.parseInt(match[1], 10) : undefined;
-}
-
-function supportsMultimodalFunctionResponse(modelId: string): boolean {
-  const majorVersion = getGeminiMajorVersion(modelId);
-  if (majorVersion !== undefined) return majorVersion >= 3;
-  return true;
-}
-
 /**
  * Convert messages to Gemini format.
  *
  * Handles the full pi-ai Message union: UserMessage, AssistantMessage (with
  * TextContent, ThinkingContent, ToolCall blocks), and ToolResultMessage.
+ * Every catalog Gemini model (3.x, 4, Helium) requires a thought signature on
+ * each functionCall part and accepts images inside function responses.
  */
 export function convertToGeminiMessages(messages: Message[], modelId: string): GeminiContent[] {
   const result: GeminiContent[] = [];
-  // Gemini 3 and 4 require thoughtSignature on all functionCall parts.
-  const requiresThoughtSignature =
-    modelId.startsWith("gemini-3") || modelId.startsWith("gemini-4");
   let pendingToolCalls: ToolCall[] = [];
   let existingToolResultIds = new Set<string>();
 
@@ -111,7 +99,7 @@ export function convertToGeminiMessages(messages: Message[], modelId: string): G
       functionResponse: {
         name: toolName,
         response: isError ? { error: responseValue } : { output: responseValue },
-        ...(hasImages && supportsMultimodalFunctionResponse(modelId) ? { parts: imageParts } : {}),
+        ...(hasImages ? { parts: imageParts } : {}),
       },
     };
 
@@ -121,14 +109,6 @@ export function convertToGeminiMessages(messages: Message[], modelId: string): G
       lastContent.parts.push(functionResponsePart);
     } else {
       result.push({ role: "user", parts: [functionResponsePart] });
-    }
-
-    // Gemini < 3: carry image tool results as a separate user image turn
-    if (hasImages && !supportsMultimodalFunctionResponse(modelId)) {
-      result.push({
-        role: "user",
-        parts: [{ text: "Tool result image:" }, ...imageParts],
-      });
     }
   };
 
@@ -227,10 +207,9 @@ export function convertToGeminiMessages(messages: Message[], modelId: string): G
           };
           if (thoughtSig) {
             part.thoughtSignature = thoughtSig;
-          } else if (requiresThoughtSignature) {
-            // Gemini 3/4 require thoughtSignature on all functionCall parts.
+          } else {
             // For cross-provider tool calls (or rare same-provider calls without signatures),
-            // use the documented escape hatch to bypass validation.
+            // use the documented escape hatch to bypass signature validation.
             // See: https://docs.cloud.google.com/vertex-ai/generative-ai/docs/thought-signatures
             part.thoughtSignature = "skip_thought_signature_validator";
           }
